@@ -104,6 +104,13 @@ public class Settings
         Profiles.Add(new Profile { Name = "Zvuky", Color = 3, Keys = Enumerable.Range(0, 5).Select(_ => new Btn { Type = "snd" }).Concat(new[] { new Btn { Type = "prof", Target = Profiles[0].Id, Color = Profiles[0].Color } }).ToList() });
     }
 
+    // after KEYMIGO moved to another folder: sounds that are not where they were are looked for among ours
+    public void FindSounds(string folder)
+    {
+        foreach (var k in Profiles.SelectMany(p => p.Keys).Where(k => k.Type == "snd" && k.Target != "" && !File.Exists(k.Target)))
+        { string here = Path.Combine(folder, Path.GetFileName(k.Target)); if (File.Exists(here)) k.Target = here; }
+    }
+
     // makes hand-edited or older files safe to use
     public void Fix()
     {

@@ -42,7 +42,7 @@ by **Jakub Linart**
 
 1. Stáhni `KEYMIGO-Setup.exe` z [Releases](../../releases/latest) a spusť ho.
 2. Program nemá placený podpis, takže Windows nejspíš ukážou modré okno „Systém Windows ochránil váš počítač“. Klikni na **Další informace** a **Přesto spustit**.
-3. Vyber složku a hotovo. Správce počítače k tomu být nemusíš.
+3. KEYMIGO se nainstaluje do Program Files a Windows se zeptá na povolení. Když nejsi správce počítače, vyber jinou složku, třeba v dokumentech.
 
 Na novou verzi přejdeš tak, že stáhneš novou instalačku a spustíš ji. Tlačítka a barvy zůstanou.
 
@@ -59,7 +59,7 @@ V OBS otevři **Nástroje → Nastavení WebSocket serveru** a zaškrtni **Povol
 - Pad má vlastní paměť na profily. KEYMIGO používá jen poslední, šestý, a prvních pět nechá být.
 - Když aplikaci ukončíš, vrátí padu původní světla i profil.
 - Na internet se nepřipojuje a nic neodesílá. Mluví jen se Sonarem a OBS přímo v počítači.
-- Nastavení leží v souboru `nastaveni.json` ve složce s aplikací. Odinstalace ho tam nechá.
+- Nastavení leží v souboru `nastaveni.json` ve složce `%LOCALAPPDATA%\KEYMIGO`, nebo vedle aplikace, když ji nainstaluješ mimo Program Files. Odinstalace ho tam nechá.
 
 ## Co ještě není vyzkoušené
 
@@ -79,6 +79,6 @@ Skript sestaví `KEYMIGO.exe`, spustí jeho vlastní kontrolu a připraví `inst
 
 Vytvořil **Jakub Linart**. Kód vznikal s pomocí Claude Code.
 
-Zvuky jsou vystřižené z volně použitelných nahrávek (CC0 1.0) z archive.org: [smích](https://archive.org/details/GOLD_TAPE_28_29_30_Crowds), [potlesk a bučení](https://archive.org/details/Red_Library_Crowds_Applause), [bubny](https://archive.org/details/Red_Library_Music), [píšťala a klakson](https://archive.org/details/Red_Library_Bells_Horns_Whistles).
+Zvuky jsou vystřižené z volně použitelných nahrávek (CC0 1.0). Z Freesoundu: smích [1](https://freesound.org/s/333403/) a [2](https://freesound.org/s/333400/), potlesk [1](https://freesound.org/s/333386/) a [2](https://freesound.org/s/333404/), bučení [1](https://freesound.org/s/333391/) a [2](https://freesound.org/s/333392/), bubny [1](https://freesound.org/s/201211/), [2](https://freesound.org/s/165523/) a [3](https://freesound.org/s/431813/) a [klakson](https://freesound.org/s/68999/). [Píšťala](https://archive.org/details/Red_Library_Bells_Horns_Whistles) je z archive.org.
 
 KEYMIGO není produkt výrobce padu ani firem SteelSeries, OBS, Discord nebo Mozilla. Jejich názvy a loga patří jim.

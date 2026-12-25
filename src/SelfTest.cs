@@ -35,6 +35,10 @@ public static class SelfTest
         var mine = read("{\"Knob\":\"frame\"}"); mine.Current.Keys[Profile.Up] = new Btn { Type = "keys", Target = "Ctrl + Z" }; mine.Current.Keys[Profile.Push] = new Btn(); mine = Settings.Parse(mine.Json());
         Is(wheel(mine) == "keys Ctrl + Z|keys ←|none " && !mine.Current.Turns(true) && !mine.Current.ByVolume() && mine.Current.Lights(k => false).Length == 6, "own commands on the knob are kept and it has no light");
         Is(Setup.VersionOf(System.Reflection.Assembly.GetExecutingAssembly().Location) == Setup.Mine && Setup.VersionOf(@"C:\Windows\explorer.exe") == null && !Setup.IsInstaller, "the version is readable from the file, other programs are refused");
+        string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), profile = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        Is(Setup.Data(programs + @"\KEYMIGO\") == profile + @"\KEYMIGO" && Setup.Data(@"D:\Hry\KEYMIGO") == @"D:\Hry\KEYMIGO" && Setup.Data(programs + @" jine\KEYMIGO") == programs + @" jine\KEYMIGO" && Setup.Copy(@"D:\Hry\KEYMIGO") == 1, "in Program Files the settings live in the user's folder, elsewhere next to the app");
+        var moved = read("{\"Keys\":[{\"Type\":\"snd\",\"Target\":\"Q:\\\\pryc\\\\explorer.exe\"},{\"Type\":\"snd\",\"Target\":\"Q:\\\\pryc\\\\neni.mp3\"}]}"); moved.FindSounds(@"C:\Windows");
+        Is(moved.Current.Keys[0].Target == @"C:\Windows\explorer.exe" && moved.Current.Keys[1].Target == @"Q:\pryc\neni.mp3", "sounds are found again after moving, unknown ones are left alone");
         Is(Palette.Dim(0xFF5000, 100) == 0xFF5000 && Palette.Dim(0xFFFFFF, 50) == 0x373737 && Palette.Dim(0x00FF00, 20) == 0x000700, "brightness of the whole pad");
         Is(Pad.KeyFrame(7, 0x6B).SequenceEqual(new byte[] { 16, 7, 28, 0, 0, 0, 0, 32, 0, 0x6B, 0 }), "key frame");
         Is(Pad.ColorFrame(9, 0xFF8001).SequenceEqual(new byte[] { 20, 3, 27, 0, 0, 0, 0, 255, 128, 1 }), "colour frame");
@@ -94,7 +98,7 @@ public static class SelfTest
         {
             Func<string, string, Btn> drop = (n, text) => { File.WriteAllText(Path.Combine(d, n), text); return Drop.FromFile(Path.Combine(d, n)); };
             Btn web = drop("Seznam – zástupce.url", "[InternetShortcut]\r\nURL=https://seznam.cz/"), game = drop("Hra.url", "[InternetShortcut]\r\nURL=steam://rungameid/1"), folder = Drop.FromFile(d), program = drop("x.exe", "");
-            Sounds.Unpack(Path.Combine(d, "zvuky")); var ours = Sounds.Ours.Select(o => Sounds.Read(Path.Combine(d, "zvuky", o[0] + ".mp3"))).ToList();
+            Directory.CreateDirectory(Path.Combine(d, "zvuky")); File.WriteAllText(Path.Combine(d, "zvuky", "smich.mp3"), "ze starsi verze"); Sounds.Unpack(Path.Combine(d, "zvuky")); var ours = Sounds.Ours.Select(o => Sounds.Read(Path.Combine(d, "zvuky", o[0] + ".mp3"))).ToList();
             Is(ours.Count == 7 && ours.All(c => c.Data.Length > c.Rate * c.Channels && c.Data.Length < 5 * c.Rate * c.Channels && c.Data.Max(v => (int)v) > 9000), "all seven sounds that come with the app can be played");
             string tone = Path.Combine(d, "fanfara.wav"); using (var o = new BinaryWriter(File.Create(tone))) { o.Write(Encoding.ASCII.GetBytes("RIFF")); o.Write(36 + 44100); o.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); o.Write(16); o.Write((short)1); o.Write((short)1); o.Write(44100); o.Write(88200); o.Write((short)2); o.Write((short)16); o.Write(Encoding.ASCII.GetBytes("data")); o.Write(44100); for (int i = 0; i < 22050; i++) o.Write((short)(9000 * Math.Sin(i / 9.0))); }
             var clip = Sounds.Read(tone); Is(clip.Rate == 44100 && clip.Channels == 1 && Math.Abs(clip.Data.Length - 22050) < 500 && Drop.FromFile(tone).Type == "snd", "a sound file is read and dropping it makes a sound key");

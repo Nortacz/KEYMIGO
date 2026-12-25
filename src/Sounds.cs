@@ -16,11 +16,11 @@ public class Sounds
 
     // sounds that come with the app: resource, name; where they are from is written in src\zvuky\ZDROJE.txt
     public static readonly string[][] Ours = { new[]{"smich","Smích"}, new[]{"potlesk","Potlesk"}, new[]{"badumtsss","Badumtsss"}, new[]{"vireni","Víření bubnů"}, new[]{"buceni","Bučení"}, new[]{"pistala","Píšťala"}, new[]{"klakson","Klakson"} };
-    // puts them next to the app as ordinary files
+    // puts them among the settings as ordinary files; an update brings better ones, so a different file is replaced
     public static void Unpack(string folder)
     {
         Directory.CreateDirectory(folder);
-        foreach (var o in Ours) { string f = Path.Combine(folder, o[0] + ".mp3"); if (!File.Exists(f)) using (var from = Assembly.GetExecutingAssembly().GetManifestResourceStream(o[0] + ".mp3")) using (var to = File.Create(f)) from.CopyTo(to); }
+        foreach (var o in Ours) { string f = Path.Combine(folder, o[0] + ".mp3"); using (var from = Assembly.GetExecutingAssembly().GetManifestResourceStream(o[0] + ".mp3")) if (!File.Exists(f) || new FileInfo(f).Length != from.Length) using (var to = File.Create(f)) from.CopyTo(to); }
     }
 
     const string Mic = "SteelSeries Sonar - Microphone";

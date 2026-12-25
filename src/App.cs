@@ -24,7 +24,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.8.0.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.8.1.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
@@ -60,7 +60,8 @@ public class Deck
         app = a; file = settingsFile;
         using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream("Window.xaml")) w = (Window)XamlReader.Load(x);
         installed = Installed();
-        s = Settings.Load(file) ?? FirstRun(installed); s.Offer(installed); s.OfferSounds(); s.Fix(); last = Content(); string trouble = null; try { Sounds.Unpack(SoundFolder); } catch (Exception e) { trouble = e.Message; }
+        s = Settings.Load(file) ?? FirstRun(installed); s.Offer(installed); s.OfferSounds(); s.Fix(); string trouble = null; try { Sounds.Unpack(SoundFolder); } catch (Exception e) { trouble = e.Message; }
+        s.FindSounds(SoundFolder); last = Content();
         pad = new Pad(Path.Combine(Path.GetDirectoryName(file), "klavesnicka-puvodni.json"));
         BuildOnce();
         pad.Changed += () => w.Dispatcher.BeginInvoke(new Action(Links));
@@ -128,7 +129,7 @@ public class Deck
     void Backup() { try { s.Backup(file, DateTime.Today); } catch (Exception e) { Say("Záloha se neuložila: " + e.Message, true); } }
     void Restore(string from, string done)
     {
-        try { SaveNow(); Take(Settings.Parse(File.ReadAllText(from)), 0); SaveNow(); Say(done); } catch (Exception) { Say("Tohle není záloha KEYMIGO: " + from, true); }
+        try { SaveNow(); var back = Settings.Parse(File.ReadAllText(from)); back.FindSounds(SoundFolder); Take(back, 0); SaveNow(); Say(done); } catch (Exception) { Say("Tohle není záloha KEYMIGO: " + from, true); }
     }
     void BackupMenu()
     {
@@ -775,13 +776,15 @@ public static class Program
     {
         if (args.Contains("--test")) return SelfTest.Run();
         if (args.Contains("--uninstall")) return Setup.Uninstall();
+        if (args.Contains("--copy")) return Setup.Copy(args.Last()); // these two are KEYMIGO asking itself for help as administrator
+        if (args.Contains("--remove")) return Setup.Remove();
         if (Setup.IsInstaller) return args.Contains("--update") ? Setup.Update() : Setup.Run();
         bool first; var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Keymigo.show", out first);
         if (!first) { show.Set(); return 0; } // already running: just bring its window up
         try
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            var deck = new Deck(app, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "nastaveni.json"));
+            string data = Setup.Data(AppDomain.CurrentDomain.BaseDirectory); Directory.CreateDirectory(data); var deck = new Deck(app, Path.Combine(data, "nastaveni.json"));
             ThreadPool.RegisterWaitForSingleObject(show, delegate { app.Dispatcher.BeginInvoke(new Action(deck.Open)); }, null, -1, false);
             var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Keymigo.quit"); // an installer asks for this
             ThreadPool.RegisterWaitForSingleObject(quit, delegate { app.Dispatcher.BeginInvoke(new Action(deck.Quit)); }, null, -1, true);

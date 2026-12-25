@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -57,21 +58,27 @@ public static class Setup
     }
 
     // ---- installing ----
-    static string Default { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\KEYMIGO"); } }
+    static string Default { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KEYMIGO"); } }
+    // Program Files: only an administrator may write there
+    static bool Guarded(string dir) { return new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Any(p => Path.GetFullPath(dir).StartsWith(Environment.GetFolderPath(p) + "\\", StringComparison.OrdinalIgnoreCase)); }
+    // where the app in this folder keeps its settings, backups and sounds
+    public static string Data(string dir) { return Guarded(dir) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KEYMIGO") : dir; }
     static void Start(string args) { Process.Start(new ProcessStartInfo(Path.Combine(Installed, "KEYMIGO.exe"), args) { UseShellExecute = true, WorkingDirectory = Installed }); }
 
     static void Install(string dir, bool startup, bool desktop)
     {
-        dir = Path.GetFullPath(dir); string from = Path.GetDirectoryName(Me), exe = Path.Combine(dir, "KEYMIGO.exe");
-        Directory.CreateDirectory(dir); File.Copy(Me, exe + ".new", true); // fails here, before anything is closed or replaced
+        dir = Path.GetFullPath(dir); string from = Path.GetDirectoryName(Me), exe = Path.Combine(dir, "KEYMIGO.exe"), data = Data(dir); bool guarded = Guarded(dir);
+        if (!guarded) Bring(dir); // fails here, before anything is closed or replaced
         string running = CloseRunning();
+        try { if (guarded) Elevated("--copy \"" + dir.TrimEnd('\\') + "\""); else Swap(dir); }
+        catch (Exception) { if (running != null) Process.Start(Path.Combine(running, "KEYMIGO.exe"), "--tray"); throw; } // refused: the old one goes on
+        Directory.CreateDirectory(data);
         // the user's keys come along from the copy that was running, or from the one lying next to the installer
         foreach (string name in new[] { "nastaveni.json", "klavesnicka-puvodni.json" })
         {
-            string to = Path.Combine(dir, name), old = new[] { running, from, Path.GetDirectoryName(from) }.Where(d => d != null).Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
+            string to = Path.Combine(data, name), old = new[] { running, from, Path.GetDirectoryName(from) }.Where(d => d != null).Select(d => Path.Combine(Data(d), name)).FirstOrDefault(File.Exists);
             if (old != null && !File.Exists(to)) File.Copy(old, to);
         }
-        File.Delete(exe); File.Move(exe + ".new", exe);
         Shortcut(Menu, exe); if (desktop) Shortcut(Desktop, exe); else File.Delete(Desktop);
         SetStartup(exe, startup);
         using (var k = Registry.CurrentUser.CreateSubKey(Uninstaller))
@@ -80,6 +87,23 @@ public static class Setup
             k.SetValue("InstallLocation", dir); k.SetValue("InstallSource", from); k.SetValue("UninstallString", "\"" + exe + "\" --uninstall");
             k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", (int)(new FileInfo(exe).Length / 1024));
         }
+    }
+
+    static void Bring(string dir) { Directory.CreateDirectory(dir); File.Copy(Me, Path.Combine(dir, "KEYMIGO.exe.new"), true); }
+    static void Swap(string dir) { string exe = Path.Combine(dir, "KEYMIGO.exe"); File.Delete(exe); File.Move(exe + ".new", exe); }
+
+    // only copying and deleting in Program Files runs as administrator; settings, shortcuts and the app itself stay with the user
+    static void Elevated(string args)
+    {
+        try { using (var p = Process.Start(new ProcessStartInfo(Me, args) { Verb = "runas", UseShellExecute = true })) { p.WaitForExit(); if (p.ExitCode != 0) throw new IOException("Do Program Files se nepodařilo zapsat."); } }
+        catch (Win32Exception e) { if (e.NativeErrorCode != 1223) throw; throw new IOException("Bez povolení od Windows to do Program Files nejde. Zkus to znovu a klikni na Ano."); }
+    }
+    public static int Copy(string dir) { try { if (!Guarded(dir)) return 1; Bring(dir); Swap(dir); return 0; } catch (Exception) { return 1; } }
+    // a running exe cannot delete itself; the folder goes only when nothing is left in it
+    public static int Remove()
+    {
+        Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + Me + "\" & rmdir \"" + Path.GetDirectoryName(Me) + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+        return 0;
     }
 
     // the app saves its settings and gives the pad back before it ends; returns its folder
@@ -101,14 +125,13 @@ public static class Setup
     public static int Uninstall()
     {
         string dir = Path.GetDirectoryName(Me); if (!Same(Installed, dir)) return 1;
-        if (MessageBox.Show("Odinstalovat KEYMIGO?\n\nNastavení tlačítek zůstane uložené v této složce, kdyby se ještě hodilo:\n" + dir, "KEYMIGO", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 0;
+        if (MessageBox.Show("Odinstalovat KEYMIGO?\n\nNastavení tlačítek zůstane uložené v této složce, kdyby se ještě hodilo:\n" + Data(dir), "KEYMIGO", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 0;
         try
         {
-            CloseRunning(); File.Delete(Menu); File.Delete(Desktop);
+            CloseRunning(); if (Guarded(dir)) Elevated("--remove"); else Remove();
+            File.Delete(Menu); File.Delete(Desktop);
             SetStartup(Me, false);
             Registry.CurrentUser.DeleteSubKeyTree(Uninstaller, false);
-            // a running exe cannot delete itself; the folder goes only when nothing is left in it
-            Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + Me + "\" & rmdir \"" + dir + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
             return 0;
         }
         catch (Exception e) { MessageBox.Show("Odinstalování se nepovedlo: " + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }

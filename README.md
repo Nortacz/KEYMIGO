@@ -44,7 +44,7 @@ The app itself is in Czech.
 
 1. Download `KEYMIGO-Setup.exe` from [Releases](../../releases/latest) and run it.
 2. The program has no paid signature, so Windows will probably show a blue "Windows protected your PC" window. Click **More info** and **Run anyway**.
-3. Choose a folder and you are done. No administrator rights are needed.
+3. KEYMIGO installs into Program Files and Windows asks for permission. If you are not an administrator, choose another folder, for example in your documents.
 
 To update, download the new installer and run it. Your keys and colours stay.
 
@@ -61,7 +61,7 @@ In OBS open **Tools → WebSocket Server Settings** and tick **Enable WebSocket 
 - The pad has its own memory for profiles. KEYMIGO uses only the last one, the sixth, and leaves the first five alone.
 - When you quit the app, it gives the pad its original lights and profile back.
 - It does not connect to the internet and sends nothing out. It talks only to Sonar and OBS on the same computer.
-- Settings are in `nastaveni.json` in the app's folder. Uninstalling leaves the file there.
+- Settings are in `nastaveni.json` in `%LOCALAPPDATA%\KEYMIGO`, or next to the app if you installed it outside Program Files. Uninstalling leaves the file there.
 
 ## Not tried yet
 
@@ -81,6 +81,6 @@ The script builds `KEYMIGO.exe`, runs its self-check and prepares `instalacka\KE
 
 Made by **Jakub Linart**. The code was written with the help of Claude Code.
 
-The sounds are cut from free recordings (CC0 1.0) on archive.org: [laughter](https://archive.org/details/GOLD_TAPE_28_29_30_Crowds), [applause and booing](https://archive.org/details/Red_Library_Crowds_Applause), [drums](https://archive.org/details/Red_Library_Music), [slide whistle and horn](https://archive.org/details/Red_Library_Bells_Horns_Whistles).
+The sounds are cut from free recordings (CC0 1.0). From Freesound: laughter [1](https://freesound.org/s/333403/) and [2](https://freesound.org/s/333400/), applause [1](https://freesound.org/s/333386/) and [2](https://freesound.org/s/333404/), booing [1](https://freesound.org/s/333391/) and [2](https://freesound.org/s/333392/), drums [1](https://freesound.org/s/201211/), [2](https://freesound.org/s/165523/) and [3](https://freesound.org/s/431813/) and the [horn](https://freesound.org/s/68999/). The [whistle](https://archive.org/details/Red_Library_Bells_Horns_Whistles) is from archive.org.
 
 KEYMIGO is not a product of the pad's maker, SteelSeries, OBS, Discord or Mozilla. Their names and logos belong to them.

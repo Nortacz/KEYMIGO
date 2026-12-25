@@ -1,8 +1,10 @@
-Vsechny zvuky jsou vystrizene z nahravek pod CC0 1.0 (volne k pouziti) z archive.org:
-smich     GOLD_TAPE_28_29_30_Crowds, G29-40-Theater Audience Laughing
-potlesk   Red_Library_Crowds_Applause, R02-06-Medium Crowd Applause
-buceni    Red_Library_Crowds_Applause, R07-19-Booing, Laughter, Whistles, Applause
-vireni    Red_Library_Music, R16-11-Snare Drum Roll
+Vsechny zvuky jsou vystrizene z nahravek pod CC0 1.0 (volne k pouziti).
+Z Freesoundu, stazene z datove sady FSD50K (cislo = freesound.org/s/cislo):
+smich     333403 Laugh 1 pun dad joke + 333400 Laugh 2 good natured (jayfrosting)
+potlesk   333386 Applause 2 + 333404 Cheer 2 (jayfrosting)
+buceni    333391 Boo 1 very angry + 333392 Boo 6 Get Off the Stage (jayfrosting)
+vireni    201211 Drum Roll Please (Scheffler)
+badumtsss 431813 Ba Dum ... Crickets (DJczyszy), cinel z 165523 snare roll hit crash (zemidlo)
+klakson   68999 airhorn-short (guitarguy1985)
+Z archive.org:
 pistala   Red_Library_Bells_Horns_Whistles, R21-51-Slide Whistle
-klakson   Red_Library_Bells_Horns_Whistles, R18-31-Old Car Ahooga Horn
-badumtsss buben z Red_Library_Music, R17-07-Snare Drum; cinel a kopak vyrobene vypoctem

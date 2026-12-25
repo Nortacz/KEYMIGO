@@ -9,7 +9,7 @@
         <TextBlock x:Name="Version" Foreground="#A3ACBD" Margin="1,2,0,0"/>
       </StackPanel>
     </StackPanel>
-    <TextBlock x:Name="Msg" Margin="0,22,0,0" TextWrapping="Wrap" Foreground="#D5DBE6" Text="Nainstaluje KEYMIGO do tohohle počítače. Když už ho máš spuštěné, tvoje tlačítka se přenesou." AutomationProperties.LiveSetting="Polite"/>
+    <TextBlock x:Name="Msg" Margin="0,22,0,0" TextWrapping="Wrap" Foreground="#D5DBE6" Text="Nainstaluje KEYMIGO do tohohle počítače. Když už ho máš spuštěné, tvoje tlačítka se přenesou. Do Program Files se Windows zeptá na povolení, klikni na Ano." AutomationProperties.LiveSetting="Polite"/>
     <StackPanel x:Name="FolderWrap" Margin="0,18,0,0"><TextBlock Text="Složka" Style="{DynamicResource Lab}"/>
       <DockPanel><Button x:Name="Browse" DockPanel.Dock="Right" Content="Změnit" Margin="8,0,0,0"/><TextBox x:Name="Folder" AutomationProperties.Name="Složka"/></DockPanel></StackPanel>
     <CheckBox x:Name="Startup" IsChecked="True" Content="Spouštět s Windows (schované u hodin)" Foreground="#EEF1F7" Margin="0,18,0,0" VerticalContentAlignment="Center"/>
