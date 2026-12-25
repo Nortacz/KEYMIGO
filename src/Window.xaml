@@ -1,0 +1,184 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KEYMIGO" Width="1020" Height="890" MinWidth="900" MinHeight="780" WindowStartupLocation="CenterScreen"
+        Background="#0D1015" Foreground="#EEF1F7" FontFamily="Bahnschrift, Segoe UI" FontSize="14" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+      <Rectangle Margin="-3" RadiusX="11" RadiusY="11" Stroke="White" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style x:Key="Base" TargetType="ButtonBase">
+      <Setter Property="Background" Value="#1A1F28"/><Setter Property="Foreground" Value="#EEF1F7"/><Setter Property="BorderBrush" Value="#303745"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="12,0"/><Setter Property="MinHeight" Value="34"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="13"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Base}">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#232A36"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Row" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="8,5"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="36"/>
+    </Style>
+    <Style x:Key="Pill" TargetType="RadioButton" BasedOn="{StaticResource Base}">
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#232A36"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#EEF1F7"/><Setter TargetName="b" Property="Background" Value="#2B3342"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Swatch" TargetType="RadioButton" BasedOn="{StaticResource Base}">
+      <Setter Property="Width" Value="38"/><Setter Property="Height" Value="38"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Grid Background="Transparent"><Ellipse x:Name="r" Margin="1" Stroke="Transparent" StrokeThickness="2"/><Ellipse Margin="6" Fill="{TemplateBinding Background}" Stroke="#6B7486" StrokeThickness="1"/></Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="r" Property="Stroke" Value="White"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="r" Property="Stroke" Value="#A3ACBD"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <LinearGradientBrush x:Key="Rainbow" EndPoint="1,0"><GradientStop Color="#FF0000"/><GradientStop Color="#FFFF00" Offset="0.167"/><GradientStop Color="#00FF00" Offset="0.333"/><GradientStop Color="#00FFFF" Offset="0.5"/><GradientStop Color="#0000FF" Offset="0.667"/><GradientStop Color="#FF00FF" Offset="0.833"/><GradientStop Color="#FF0000" Offset="1"/></LinearGradientBrush>
+    <Style x:Key="Tone" TargetType="Slider">
+      <Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="Height" Value="28"/><Setter Property="Maximum" Value="1"/><Setter Property="SmallChange" Value="0.05"/><Setter Property="LargeChange" Value="0.2"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent">
+        <Border Height="14" CornerRadius="7" Margin="4,0" Background="{TemplateBinding Background}" BorderBrush="#6B7486" BorderThickness="1"/>
+        <Track x:Name="PART_Track"><Track.Thumb><Thumb Width="22" Height="22"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="White" Stroke="#0D1015" StrokeThickness="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+      </Grid></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Cross" TargetType="Button" BasedOn="{StaticResource Base}">
+      <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="MinHeight" Value="28"/><Setter Property="Margin" Value="0,13,13,0"/><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="7" Background="Transparent"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#EEF1F7" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#D9303F"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Deck" TargetType="Button" BasedOn="{StaticResource Base}">
+      <Setter Property="Margin" Value="7"/><Setter Property="Height" Value="108"/><Setter Property="AllowDrop" Value="True"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Rectangle x:Name="s" Margin="-5" RadiusX="16" RadiusY="16" StrokeThickness="2" Stroke="{TemplateBinding Tag}"/>
+          <Border CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.5,1.5,1.5,5" Padding="11,10">
+            <ContentPresenter/></Border>
+        </Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="s" Property="Stroke" Value="#A3ACBD"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#1A1F28"/><Setter Property="Foreground" Value="#EEF1F7"/><Setter Property="BorderBrush" Value="#4A5365"/><Setter Property="CaretBrush" Value="White"/>
+      <Setter Property="Height" Value="36"/><Setter Property="Padding" Value="8,0"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="b" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="White"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Menu" TargetType="ContextMenu">
+      <Setter Property="Foreground" Value="#EEF1F7"/><Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/><Setter Property="FontSize" Value="14"/><Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+        <Border Background="#1A1F28" BorderBrush="#6B7486" BorderThickness="1" CornerRadius="10" Padding="6"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="MenuRow" TargetType="MenuItem">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+        <Border x:Name="b" Background="Transparent" CornerRadius="7" Padding="10,0,18,0" MinHeight="40" MinWidth="240"><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="#343E50"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Lab" TargetType="TextBlock"><Setter Property="Foreground" Value="#A3ACBD"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,0,0,6"/></Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+        <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Margin="2,0" Background="#4A5365"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderBrush="#232934" BorderThickness="0,0,0,1" Padding="16,12"><DockPanel>
+      <Button x:Name="Undo" DockPanel.Dock="Right" Content="Vrátit změnu" IsEnabled="False" VerticalAlignment="Top" ToolTip="Ctrl + Z"/>
+      <Button x:Name="Backup" DockPanel.Dock="Right" Content="Zálohy" VerticalAlignment="Top" Margin="8,0" ToolTip="Vrátit tlačítka a barvy z dřívějška nebo je uložit do souboru"/>
+      <Button x:Name="Brand" VerticalAlignment="Top" Height="34" Margin="0,0,16,0" Padding="4,0" Background="Transparent" BorderThickness="0" ToolTip="Kliknutím změníš barvu loga" AutomationProperties.Name="KEYMIGO, změnit barvu loga"><StackPanel Orientation="Horizontal">
+        <Image x:Name="Logo" Width="32" Height="32" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Text="KEYMIG" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+        <Grid Width="16" Height="16" Margin="1,0,0,2"><Ellipse x:Name="Ring" StrokeThickness="3.5"/><Rectangle x:Name="RingMark" Width="3.5" Height="6" RadiusX="1.7" RadiusY="1.7" VerticalAlignment="Top" Margin="0,2,0,0"/></Grid>
+      </StackPanel></Button><WrapPanel x:Name="Tabs"/></DockPanel></Border>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232934" BorderThickness="0,1,0,0" Padding="18,8"><DockPanel>
+      <Button x:Name="Reconnect" DockPanel.Dock="Right" Content="Připojit znovu"/>
+      <TextBlock x:Name="Links" DockPanel.Dock="Right" Foreground="#A3ACBD" FontSize="13" VerticalAlignment="Center" Margin="16,0,18,0"/>
+      <StackPanel VerticalAlignment="Center"><TextBlock x:Name="Msg" TextWrapping="Wrap" Foreground="#A3ACBD" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0"><Button x:Name="Version" FontSize="12" MinHeight="22" Padding="8,0" Margin="0,0,10,0" ToolTip="Kliknutím zjistíš, jestli je nová verze"/><TextBlock Text="by Jakub Linart" FontSize="12" Foreground="#8A93A5" VerticalAlignment="Center"/>
+          <CheckBox x:Name="Startup" Content="Spouštět s Windows" FontSize="12" Foreground="#D5DBE6" Margin="16,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/></StackPanel></StackPanel>
+    </DockPanel></Border>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232934" BorderThickness="0,1,0,0" Padding="18,14"><StackPanel>
+      <DockPanel Margin="0,0,0,12">
+        <Button x:Name="Clear" DockPanel.Dock="Right" Content="Vyprázdnit" Margin="8,0,0,0"/>
+        <Button x:Name="Try" DockPanel.Dock="Right" Content="Zmáčknout"/>
+        <TextBlock x:Name="Title" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <Grid MinHeight="60"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel x:Name="TargetWrap" Visibility="Collapsed"><TextBlock x:Name="TargetLabel" Style="{StaticResource Lab}"/>
+          <DockPanel><Button x:Name="Browse" DockPanel.Dock="Right" Content="Vybrat" Margin="8,0,0,0"/><TextBox x:Name="Target"/></DockPanel></StackPanel>
+        <StackPanel x:Name="ToWrap" Visibility="Collapsed"><TextBlock Text="Na který profil" Style="{StaticResource Lab}"/><WrapPanel x:Name="To"/></StackPanel>
+        <TextBlock x:Name="Empty" Text="Klikni na tlačítko a vyber, co má dělat. Nebo na něj přetáhni program, složku či odkaz, třeba z plochy." TextWrapping="Wrap" Foreground="#A3ACBD" VerticalAlignment="Center"/>
+        <StackPanel x:Name="NameWrap" Grid.Column="2"><TextBlock Text="Název tlačítka" Style="{StaticResource Lab}"/><TextBox x:Name="KeyName" MaxLength="60" AutomationProperties.Name="Název tlačítka"/></StackPanel>
+      </Grid>
+      <WrapPanel Margin="0,12,0,0">
+        <StackPanel Margin="0,0,28,0"><TextBlock Text="Barva tlačítka" Style="{StaticResource Lab}"/><StackPanel x:Name="KeyColors" Orientation="Horizontal"/></StackPanel>
+        <StackPanel x:Name="PressedWrap"><TextBlock x:Name="PressedLabel" Style="{StaticResource Lab}"/><StackPanel Orientation="Horizontal"><StackPanel x:Name="PressedColors" Orientation="Horizontal"/>
+          <CheckBox x:Name="Blink" Content="Jen blikne" ToolTip="Jinak svítí až do dalšího stisku" Foreground="#D5DBE6" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/></StackPanel></StackPanel>
+      </WrapPanel>
+      <Popup x:Name="Picker" StaysOpen="False" AllowsTransparency="True" Placement="Top" VerticalOffset="-6"><Border Background="#1A1F28" BorderBrush="#6B7486" BorderThickness="1" CornerRadius="12" Padding="16,12,16,8" Width="320"><StackPanel>
+        <TextBlock Text="Barva" Style="{StaticResource Lab}"/><Slider x:Name="Hue" Style="{StaticResource Tone}" Maximum="360" SmallChange="5" LargeChange="30" Background="{StaticResource Rainbow}" AutomationProperties.Name="Barva"/>
+        <TextBlock Text="Sytost" Style="{StaticResource Lab}" Margin="0,8,0,0"/><Slider x:Name="Sat" Style="{StaticResource Tone}" AutomationProperties.Name="Sytost"/>
+        <TextBlock Text="Jas" Style="{StaticResource Lab}" Margin="0,8,0,0"/><Slider x:Name="Val" Style="{StaticResource Tone}" AutomationProperties.Name="Jas"/>
+      </StackPanel></Border></Popup>
+      <WrapPanel Margin="0,10,0,0">
+        <StackPanel Margin="0,0,28,0"><TextBlock Text="Barva celého profilu" Style="{StaticResource Lab}"/><StackPanel x:Name="ProfileColors" Orientation="Horizontal"/></StackPanel>
+        <StackPanel><TextBlock Text="Název profilu" Style="{StaticResource Lab}"/><StackPanel Orientation="Horizontal"><TextBox x:Name="ProfileName" Width="150" MaxLength="30" AutomationProperties.Name="Název profilu"/><Button x:Name="DeleteProfile" Content="Smazat profil" Margin="8,0,0,0"/></StackPanel></StackPanel>
+      </WrapPanel>
+    </StackPanel></Border>
+
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>
+      <!-- laid out like the real pad on the desk: cable at the back, keys on the left, knob on the right -->
+      <Border Background="#12161D"><ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="16,10"><StackPanel VerticalAlignment="Center">
+        <Border Width="18" Height="16" Background="#2A303B" CornerRadius="4,4,0,0"/>
+        <Border Background="#1B1E24" BorderBrush="#4A5365" BorderThickness="1,1,1,5" CornerRadius="16" Padding="18,20"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <UniformGrid x:Name="Keys" Columns="3" Rows="2"/>
+          <Grid Grid.Column="1" Width="136" Height="136" Margin="14,0,4,0">
+            <Ellipse Stroke="#303745"><Ellipse.Fill><LinearGradientBrush EndPoint="1,1"><GradientStop Color="#2F3642"/><GradientStop Color="#14181F" Offset="0.5"/><GradientStop Color="#2A303B" Offset="1"/></LinearGradientBrush></Ellipse.Fill></Ellipse>
+            <Ellipse Margin="10" Stroke="#3A4456" StrokeThickness="8" StrokeDashArray="32.99 100" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><RotateTransform Angle="135"/></Ellipse.RenderTransform></Ellipse>
+            <Ellipse x:Name="Arc" Margin="10" StrokeThickness="8" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><RotateTransform Angle="135"/></Ellipse.RenderTransform></Ellipse>
+            <TextBlock x:Name="KnobValue" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="20"/>
+          </Grid>
+          <Grid Grid.ColumnSpan="2" Margin="-9,-11" IsHitTestVisible="False"><Grid.Resources><Style TargetType="Ellipse"><Setter Property="Width" Value="9"/><Setter Property="Height" Value="9"/><Setter Property="Fill" Value="#7C8698"/></Style></Grid.Resources>
+            <Ellipse HorizontalAlignment="Left" VerticalAlignment="Top"/><Ellipse HorizontalAlignment="Right" VerticalAlignment="Top"/><Ellipse HorizontalAlignment="Left" VerticalAlignment="Bottom"/><Ellipse HorizontalAlignment="Right" VerticalAlignment="Bottom"/></Grid>
+        </Grid></Border>
+        <WrapPanel Margin="2,6,0,0"><StackPanel Margin="0,10,24,0"><TextBlock x:Name="KnobLabel" Style="{StaticResource Lab}"/>
+        <StackPanel Orientation="Horizontal"><RadioButton x:Name="KnobVol" Style="{StaticResource Pill}" GroupName="knob" Content="Hlasitost v Sonaru"/><RadioButton x:Name="KnobFrame" Style="{StaticResource Pill}" GroupName="knob" Content="Posun po snímcích"/>
+          <CheckBox x:Name="KnobReversed" Content="Otočit směr" Foreground="#D5DBE6" FontSize="13" Margin="4,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/></StackPanel></StackPanel>
+          <StackPanel Margin="0,10,0,0"><TextBlock x:Name="BrightLabel" Style="{StaticResource Lab}"/><StackPanel Orientation="Horizontal" Height="34">
+            <Slider x:Name="Bright" Style="{StaticResource Tone}" Width="110" Minimum="20" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True" SmallChange="10" LargeChange="20" VerticalAlignment="Center" AutomationProperties.Name="Jas světel"><Slider.Background><LinearGradientBrush EndPoint="1,0"><GradientStop Color="#1A1F28"/><GradientStop Color="#EEF1F7" Offset="1"/></LinearGradientBrush></Slider.Background></Slider>
+            <CheckBox x:Name="Nap" Content="Zhasínat samo" ToolTip="Když u počítače 10 minut nikdo není. Rozsvítí se hned, jak se někdo vrátí." Foreground="#D5DBE6" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/></StackPanel></StackPanel></WrapPanel>
+      </StackPanel></ScrollViewer></Border>
+      <Border Grid.Column="1" BorderBrush="#232934" BorderThickness="1,0,0,0" Padding="12,14">
+        <Grid>
+          <DockPanel x:Name="LibraryView">
+            <TextBlock DockPanel.Dock="Top" Text="Hledat příkaz" Style="{StaticResource Lab}"/><TextBox x:Name="Search" DockPanel.Dock="Top" Margin="0,0,0,8" AutomationProperties.Name="Hledat příkaz"/>
+            <Button x:Name="AddApp" DockPanel.Dock="Bottom" Content="+  Přidat aplikaci" MinHeight="40" Margin="0,10,0,0" BorderBrush="#EEF1F7"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="Library"/></ScrollViewer>
+          </DockPanel>
+          <DockPanel x:Name="AppsView" Visibility="Collapsed">
+            <Button x:Name="Back" DockPanel.Dock="Top" Content="Zpět na seznam" Margin="0,0,0,10"/>
+            <TextBlock x:Name="AppsLabel" DockPanel.Dock="Top" Style="{StaticResource Lab}"/><TextBox x:Name="AppSearch" DockPanel.Dock="Top" Margin="0,0,0,8" AutomationProperties.Name="Hledat aplikaci"/>
+            <Button x:Name="FromDisk" DockPanel.Dock="Bottom" Content="Vybrat z disku" MinHeight="40" Margin="0,10,0,0"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="AppList"/></ScrollViewer>
+          </DockPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

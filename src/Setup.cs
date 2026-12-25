@@ -1,0 +1,146 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+
+// One exe is both the app and its installer: under a name with "Setup" it installs, otherwise it runs.
+public static class Setup
+{
+    const string Uninstaller = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KEYMIGO", Startup = @"Software\Microsoft\Windows\CurrentVersion\Run",
+        Switched = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; // where Task Manager keeps what the user turned off
+    static readonly string Me = Assembly.GetExecutingAssembly().Location;
+    public static readonly Version Mine = Assembly.GetExecutingAssembly().GetName().Version;
+    public static bool IsInstaller { get { return Path.GetFileName(Me).IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0; } }
+
+    static string Saved(string key, string name) { using (var k = Registry.CurrentUser.OpenSubKey(key)) return k == null ? null : k.GetValue(name) as string; }
+    static string Installed { get { return Saved(Uninstaller, "InstallLocation"); } }
+    static string Desktop { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "KEYMIGO.lnk"); } }
+    static string Menu { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "KEYMIGO.lnk"); } }
+    static bool Same(string a, string b) { return a != null && b != null && Path.GetFullPath(a).TrimEnd('\\').Equals(Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+
+    // ---- starting with Windows ----
+    public static bool StartsWithWindows
+    {
+        get { using (var k = Registry.CurrentUser.OpenSubKey(Switched)) { var off = k == null ? null : k.GetValue("KEYMIGO") as byte[]; return Saved(Startup, "KEYMIGO") != null && (off == null || off.Length == 0 || off[0] % 2 == 0); } }
+        set { SetStartup(Me, value); }
+    }
+    static void SetStartup(string exe, bool on)
+    {
+        using (var k = Registry.CurrentUser.CreateSubKey(Startup)) if (on) k.SetValue("KEYMIGO", "\"" + exe + "\" --tray"); else k.DeleteValue("KEYMIGO", false);
+        using (var k = Registry.CurrentUser.CreateSubKey(Switched)) k.DeleteValue("KEYMIGO", false);
+    }
+
+    // ---- updates ----
+    // new versions are looked for in the folder this one was installed from
+    public static string Source
+    {
+        get { string here = Path.GetDirectoryName(Me); return Path.Combine(Same(Installed, here) ? Saved(Uninstaller, "InstallSource") ?? here : Path.Combine(here, "instalacka"), "KEYMIGO-Setup.exe"); }
+    }
+    // null = no KEYMIGO there
+    public static Version VersionOf(string exe)
+    {
+        if (!File.Exists(exe)) return null;
+        var i = FileVersionInfo.GetVersionInfo(exe); return i.ProductName == "KEYMIGO" ? new Version(i.FileMajorPart, i.FileMinorPart, i.FileBuildPart, i.FilePrivatePart) : null;
+    }
+    public static int Update()
+    {
+        try { Install(Installed ?? Default, StartsWithWindows, File.Exists(Desktop)); Start("--updated"); return 0; }
+        catch (Exception e) { MessageBox.Show("Aktualizace se nepovedla: " + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
+    }
+
+    // ---- installing ----
+    static string Default { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\KEYMIGO"); } }
+    static void Start(string args) { Process.Start(new ProcessStartInfo(Path.Combine(Installed, "KEYMIGO.exe"), args) { UseShellExecute = true, WorkingDirectory = Installed }); }
+
+    static void Install(string dir, bool startup, bool desktop)
+    {
+        dir = Path.GetFullPath(dir); string from = Path.GetDirectoryName(Me), exe = Path.Combine(dir, "KEYMIGO.exe");
+        Directory.CreateDirectory(dir); File.Copy(Me, exe + ".new", true); // fails here, before anything is closed or replaced
+        string running = CloseRunning();
+        // the user's keys come along from the copy that was running, or from the one lying next to the installer
+        foreach (string name in new[] { "nastaveni.json", "klavesnicka-puvodni.json" })
+        {
+            string to = Path.Combine(dir, name), old = new[] { running, from, Path.GetDirectoryName(from) }.Where(d => d != null).Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
+            if (old != null && !File.Exists(to)) File.Copy(old, to);
+        }
+        File.Delete(exe); File.Move(exe + ".new", exe);
+        Shortcut(Menu, exe); if (desktop) Shortcut(Desktop, exe); else File.Delete(Desktop);
+        SetStartup(exe, startup);
+        using (var k = Registry.CurrentUser.CreateSubKey(Uninstaller))
+        {
+            k.SetValue("DisplayName", "KEYMIGO"); k.SetValue("DisplayVersion", Mine.ToString(3)); k.SetValue("Publisher", "Jakub Linart"); k.SetValue("DisplayIcon", exe);
+            k.SetValue("InstallLocation", dir); k.SetValue("InstallSource", from); k.SetValue("UninstallString", "\"" + exe + "\" --uninstall");
+            k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", (int)(new FileInfo(exe).Length / 1024));
+        }
+    }
+
+    // the app saves its settings and gives the pad back before it ends; returns its folder
+    static string CloseRunning()
+    {
+        string dir = null; int me = Process.GetCurrentProcess().Id; var all = Process.GetProcessesByName("KEYMIGO").Where(p => p.Id != me).ToList();
+        foreach (var p in all) try { dir = dir ?? Path.GetDirectoryName(p.MainModule.FileName); } catch (Exception) { } // already gone
+        EventWaitHandle quit; if (EventWaitHandle.TryOpenExisting("Keymigo.quit", out quit)) quit.Set();
+        if (all.Any(p => !p.WaitForExit(8000))) throw new IOException("KEYMIGO běží a nejde vypnout. Klikni na něj u hodin pravým tlačítkem, dej Ukončit a zkus to znovu.");
+        return dir;
+    }
+
+    static void Shortcut(string file, string exe)
+    {
+        dynamic l = ((dynamic)Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"))).CreateShortcut(file);
+        l.TargetPath = exe; l.WorkingDirectory = Path.GetDirectoryName(exe); l.Description = "KEYMIGO"; l.Save();
+    }
+
+    public static int Uninstall()
+    {
+        string dir = Path.GetDirectoryName(Me); if (!Same(Installed, dir)) return 1;
+        if (MessageBox.Show("Odinstalovat KEYMIGO?\n\nNastavení tlačítek zůstane uložené v této složce, kdyby se ještě hodilo:\n" + dir, "KEYMIGO", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 0;
+        try
+        {
+            CloseRunning(); File.Delete(Menu); File.Delete(Desktop);
+            SetStartup(Me, false);
+            Registry.CurrentUser.DeleteSubKeyTree(Uninstaller, false);
+            // a running exe cannot delete itself; the folder goes only when nothing is left in it
+            Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + Me + "\" & rmdir \"" + dir + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+            return 0;
+        }
+        catch (Exception e) { MessageBox.Show("Odinstalování se nepovedlo: " + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
+    }
+
+    static object Load(string xaml) { using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream(xaml)) return XamlReader.Load(x); }
+
+    public static int Run()
+    {
+        var w = (Window)Load("Setup.xaml"); w.Resources = ((Window)Load("Window.xaml")).Resources; // same look as the app
+        Func<string, object> f = w.FindName; var folder = (TextBox)f("Folder"); var auto = (CheckBox)f("Startup"); var desk = (CheckBox)f("Desktop"); var go = (Button)f("Go"); var msg = (TextBlock)f("Msg");
+        using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo2.ico")) { var sizes = BitmapDecoder.Create(x, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames; w.Icon = sizes[0]; ((Image)f("Logo")).Source = sizes.OrderBy(i => i.PixelWidth).Last(); }
+        ((TextBlock)f("Version")).Text = "Verze " + Mine.ToString(3);
+        string dir = Installed; bool have = dir != null && File.Exists(Path.Combine(dir, "KEYMIGO.exe")); folder.Text = dir ?? Default;
+        if (have)
+        {
+            Version old = VersionOf(Path.Combine(dir, "KEYMIGO.exe")); ((FrameworkElement)f("FolderWrap")).Visibility = Visibility.Collapsed; auto.IsChecked = StartsWithWindows; desk.IsChecked = File.Exists(Desktop);
+            msg.Text = "Teď máš verzi " + (old == null ? "?" : old.ToString(3)) + ". Tlačítka, barvy a profily zůstanou."; go.Content = old != null && old < Mine ? "Aktualizovat" : "Nainstalovat znovu";
+        }
+        ((Button)f("Browse")).Click += delegate {
+            using (var d = new Forms.FolderBrowserDialog { SelectedPath = folder.Text, Description = "Kam KEYMIGO nainstalovat?" })
+                if (d.ShowDialog() == Forms.DialogResult.OK) folder.Text = Path.GetFileName(d.SelectedPath.TrimEnd('\\')).Equals("KEYMIGO", StringComparison.OrdinalIgnoreCase) ? d.SelectedPath : Path.Combine(d.SelectedPath, "KEYMIGO");
+        };
+        go.Click += delegate {
+            try
+            {
+                if (!Path.IsPathRooted(folder.Text.Trim())) throw new IOException("Vyber složku, kam se má KEYMIGO nainstalovat.");
+                Install(folder.Text.Trim(), auto.IsChecked == true, desk.IsChecked == true); Start(have ? "--updated" : ""); w.Close();
+            }
+            catch (UnauthorizedAccessException) { msg.Text = "Do téhle složky nejde zapisovat. Vyber jinou."; }
+            catch (Exception e) { msg.Text = "Nepovedlo se to: " + e.Message; }
+        };
+        return new Application().Run(w);
+    }
+}

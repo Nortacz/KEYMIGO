@@ -1,0 +1,84 @@
+<div align="center">
+
+**English** · [Čeština](README.cs.md)
+
+![KEYMIGO](docs/uvod.png)
+
+**[⬇ Download KEYMIGO](../../releases/latest)** (Windows)
+
+</div>
+
+# KEYMIGO
+
+A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a knob) into a proper control deck. Drag commands onto the keys, give each one its own colour, and see at a glance that your microphone is off, because its key turns red.
+
+The app itself is in Czech.
+
+![Main window, a muted microphone glows red](docs/hlavni.png)
+
+## What it does
+
+- **Commands on keys.** Start a program, a game, a folder or a website, or send any keyboard shortcut. Drag them from the list, or drop a file from your desktop onto a key.
+- **Profiles.** One key switches the whole set, colours included.
+- **Lights.** Every key has its own colour and can change it when pressed. A slider sets how bright the lights are.
+- **Microphone.** One key turns it on and off. When it is off, the key is red.
+- **Knob.** Changes the MASTER volume in SteelSeries Sonar, or only the game, Discord or music. For video editing it can step frame by frame.
+- **Sounds.** Laughter, applause, badumtsss, drum roll, booing, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
+- **OBS Studio.** Starts and stops recording and switches scenes. The key turns red only when OBS is really recording.
+- **Cheat sheet.** Shows on screen what each key does.
+- **Backups.** Settings are backed up automatically and Ctrl + Z takes back the last change.
+
+![Profile with sounds and OBS recording](docs/zvuky.png)
+
+![Cheat sheet shown over other windows](docs/tahak.png)
+
+## What you need
+
+- **The HCY-K006 macro pad** connected by cable. KEYMIGO knows the version with USB id `36ae:246f` and does not recognise other pads.
+- **Windows 10 or 11.** It has only been tried on Windows 11.
+- **SteelSeries GG with Sonar** for volume, microphone and sounds in calls. Everything else works without it.
+
+## Installation
+
+1. Download `KEYMIGO-Setup.exe` from [Releases](../../releases/latest) and run it.
+2. The program has no paid signature, so Windows will probably show a blue "Windows protected your PC" window. Click **More info** and **Run anyway**.
+3. Choose a folder and you are done. No administrator rights are needed.
+
+To update, download the new installer and run it. Your keys and colours stay.
+
+## Sounds in Discord and OBS
+
+In Discord and in OBS, choose **SteelSeries Sonar - Microphone** as the microphone. While your microphone is muted, only you hear the sounds.
+
+## Connecting OBS
+
+In OBS open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server**. You don't copy the password anywhere: KEYMIGO reads it from the OBS settings on the same computer and never stores it.
+
+## What it does to the pad and your computer
+
+- The pad has its own memory for profiles. KEYMIGO uses only the last one, the sixth, and leaves the first five alone.
+- When you quit the app, it gives the pad its original lights and profile back.
+- It does not connect to the internet and sends nothing out. It talks only to Sonar and OBS on the same computer.
+- Settings are in `nastaveni.json` in the app's folder. Uninstalling leaves the file there.
+
+## Not tried yet
+
+OBS control has only been tested against a stand-in program that behaves like OBS, and the sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
+
+## Building from source
+
+There is nothing to install, the compiler is already part of Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+The script builds `KEYMIGO.exe`, runs its self-check and prepares `instalacka\KEYMIGO-Setup.exe`.
+
+## Author and thanks
+
+Made by **Jakub Linart**. The code was written with the help of Claude Code.
+
+The sounds are cut from free recordings (CC0 1.0) on archive.org: [laughter](https://archive.org/details/GOLD_TAPE_28_29_30_Crowds), [applause and booing](https://archive.org/details/Red_Library_Crowds_Applause), [drums](https://archive.org/details/Red_Library_Music), [slide whistle and horn](https://archive.org/details/Red_Library_Bells_Horns_Whistles).
+
+KEYMIGO is not a product of the pad's maker, SteelSeries, OBS, Discord or Mozilla. Their names and logos belong to them.

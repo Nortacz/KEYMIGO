@@ -1,0 +1,106 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Input;
+
+// KEYMIGO.exe --test : checks the logic without touching the pad or Sonar
+public static class SelfTest
+{
+    static int bad;
+    static void Is(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FAIL ") + what); if (!ok) bad++; }
+
+    public static int Run()
+    {
+        var p = new Profile { Color = Palette.Blue }; for (int i = 0; i < 6; i++) p.Keys.Add(new Btn());
+        Func<bool?, int[]> lights = muted => p.Lights(k => k.Type == "mic" ? muted : k.Name == "on");
+        Is(lights(false).All(c => c == 0x0000FF), "empty blue profile lights every key blue");
+        p.Keys[0].Type = "mic"; p.Keys[1].Color = 0;
+        Is(lights(true)[0] == 0xFF0000 && lights(true)[2] == 0x0000FF, "muted microphone is red, others stay");
+        Is(lights(false)[0] == 0x0000FF, "live microphone has its own colour");
+        Is(lights(null)[0] == 0, "unknown microphone is dark");
+        Is(lights(false)[1] == 0x00FF00, "own key colour beats the profile");
+        p.Keys[0].Pressed = 2; p.Keys[1].Pressed = 3; p.Keys[1].Name = p.Keys[2].Name = "on";
+        Is(lights(true)[0] == 0x8000FF && lights(false)[1] == 0xFF5000, "a pressed key takes its other colour");
+        Is(lights(false)[2] == 0x0000FF, "a pressed key without another colour stays");
+        Is(Settings.Parse("{\"Profiles\":[{\"Keys\":[{\"Type\":\"web\"},{\"Pressed\":99}]}]}").Current.Keys.Take(2).All(k => k.Pressed == -1 && !k.Blink), "older settings change no colour after a press");
+
+        Is(Enumerable.Range(0, 4096).All(i => { int c = Palette.Custom + (i * 4093 & 0xFFFFFF); var x = Palette.ToHsv(c); return Palette.FromHsv(x[0], x[1], x[2]) == c; }), "an own colour comes back from the sliders the same");
+        Is(Palette.FromHsv(0, 1, 1) == Palette.Custom + 0xFF0000 && Palette.FromHsv(360, 1, 1) == Palette.Custom + 0xFF0000 && Palette.Light(Palette.Custom + 0xFF8000) == 0xFF3800 && Palette.Hex(Palette.Custom + 0xFF) == "#0000FF", "own colours reach the screen and the pad");
+        Is(Settings.Parse("{\"Profiles\":[{\"Color\":16777471,\"Keys\":[{\"Color\":33554432}]}]}").Current.Lights(k => false)[0] == 0x0000FF, "an own colour is kept, a broken one is dropped");
+        Is(Settings.Parse("{\"Logo\":9,\"Profiles\":[{}]}").Logo == 2 && Settings.Parse("{\"Logo\":3,\"Profiles\":[{}]}").Logo == 3, "a chosen logo is kept, an unknown one is dropped");
+        Is(Pad.StillOurs(0, new byte[] { 1, 0, 12 }) && Pad.StillOurs(5, new byte[] { 1, 0, 6 }) && !Pad.StillOurs(0, new byte[] { 1, 0, 6 }), "the pad's true state is not replaced by ours");
+        Is(Setup.VersionOf(System.Reflection.Assembly.GetExecutingAssembly().Location) == Setup.Mine && Setup.VersionOf(@"C:\Windows\explorer.exe") == null && !Setup.IsInstaller, "the version is readable from the file, other programs are refused");
+        Is(Palette.Dim(0xFF5000, 100) == 0xFF5000 && Palette.Dim(0xFFFFFF, 50) == 0x373737 && Palette.Dim(0x00FF00, 20) == 0x000700, "brightness of the whole pad");
+        Is(Pad.KeyFrame(7, 0x6B).SequenceEqual(new byte[] { 16, 7, 28, 0, 0, 0, 0, 32, 0, 0x6B, 0 }), "key frame");
+        Is(Pad.ColorFrame(9, 0xFF8001).SequenceEqual(new byte[] { 20, 3, 27, 0, 0, 0, 0, 255, 128, 1 }), "colour frame");
+
+        Is(Combo.Parse("Ctrl + Shift + M").SequenceEqual(new[] { Key.LeftCtrl, Key.LeftShift, Key.M }), "shortcut is read");
+        Is(Combo.Parse("5")[0] == Key.D5 && Combo.Parse("mezerník")[0] == Key.Space && Combo.Parse("→")[0] == Key.Right, "digit, Czech name and arrow are read");
+        Is(Combo.Parse("") == null && Combo.Parse("Ctrl + ") == null && Combo.Parse("Ctrl + blbost") == null && Combo.Parse("Ctrl + 99") == null, "nonsense shortcut is refused");
+        Is(Known.AllShortcuts().Concat(new[] { "MediaPlayPause", "MediaNextTrack", "Win + Shift + S", "Win + D", "Win + L", "←", "→" }).All(c => Combo.Parse(c) != null), "every ready-made shortcut can be sent");
+        foreach (Key k in new[] { Key.A, Key.D0, Key.F5, Key.Space, Key.Return, Key.OemPlus, Key.OemComma, Key.NumPad3, Key.PageDown, Key.Oem3 })
+            if (Combo.Parse(Combo.Format(true, true, true, true, k)) == null || Combo.Parse(Combo.Format(true, true, true, true, k)).Last() != k) Is(false, "captured key survives saving: " + k);
+
+        Is(Sonar.Step(0.99, 3) == 1 && Sonar.Step(0.03, -3) == 0.01 && Sonar.Step(0.01, 1) == 0.03 && Sonar.Step(0.5, 2) == 0.54, "volume stays between 1 and 100 %");
+        Is(Known.For("DaVinci Resolve").Any() && !Known.For("Spotify").Any(), "known programs are found by name");
+
+        var menu = new Settings { Apps = { new AppEntry { Name = "Firefox", Target = "a" } } }; var there = new[] { "Discord", "Firefox", "OBS Studio (64bit)", "Steam" }.Select(n => new AppEntry { Name = n, Target = n }).ToList();
+        menu.Offer(there); bool added = string.Join(",", menu.Apps.Select(a => a.Name)) == "Firefox,Discord,OBS Studio (64bit)" && menu.Apps[0].Target == "a"; menu.Apps.RemoveAt(2); menu.Offer(there);
+        Is(added && menu.Apps.Count == 2, "OBS gets into the list by itself, and once removed it stays away");
+
+        var shops = new[] { "EA", "Epic Games Launcher", "Steam", "Steam Support Center", "XBOX" }.Select(n => new AppEntry { Name = n, Target = n }).ToList();
+        Is(string.Join(",", Known.Shops(shops).Select(a => a.Name)) == "Steam,Epic Games Launcher" && !Known.Shops(there.Take(2).ToList()).Any(), "of game launchers only Steam and Epic are offered");
+
+        Is(Obs.Answer("supersecretpassword", "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=", "+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=") == "1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=", "OBS gets the right answer to its password question");
+        var room = new Settings { Profiles = { new Profile { Name = "A" } } }; room.OfferSounds(); bool came = room.Profiles.Count == 2 && room.Profiles[1].Keys.Count == 6 && room.Profiles[1].Keys[0].Type == "snd" && room.Profiles[1].Keys[5].Target == room.Profiles[0].Id;
+        room.Profiles.RemoveAt(1); room.OfferSounds(); Is(came && room.Profiles.Count == 1, "the profile for sounds comes once and stays away when deleted");
+        var quiet = Enumerable.Range(0, 4800).Select(i => (short)(500 * Math.Sin(i / 8.0))).ToArray(); var loud = quiet.Select(v => (short)(v * 60)).ToArray(); Sounds.Level(quiet); Sounds.Level(loud);
+        Is(Math.Abs(quiet.Max(v => (int)v) - loud.Max(v => (int)v)) < 900 && loud.Max(v => (int)v) < 7000, "quiet and loud sounds come out about the same");
+
+        string own = Path.Combine(Path.GetTempPath(), "keymigo-test-" + Guid.NewGuid().ToString("N")), f = Path.Combine(own, "nastaveni.json"); Directory.CreateDirectory(own);
+        try
+        {
+            var s = new Settings { Active = p.Id, KnobReversed = true };
+            p.Name = "Žluťoučký \"kůň\""; s.Profiles.Add(p); s.Apps.Add(new AppEntry { Name = "X", Target = @"C:\x.exe" }); s.Save(f); s.Save(f);
+            var r = Settings.Load(f);
+            Is(r.Current.Name == p.Name && r.Current.Keys[0].Type == "mic" && r.KnobReversed && r.Apps[0].Target == @"C:\x.exe", "settings survive saving and loading");
+            var back = new PadBackup { Profile = 2, Light = Enumerable.Range(1, 11).Select(i => (byte)(i * 20)).ToArray(), Rgb = new byte[30] };
+            File.WriteAllText(f, new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(back));
+            Is(Pad.LoadBackup(f).Profile == 2 && Pad.LoadBackup(f).Light.SequenceEqual(back.Light), "the pad's original state survives a restart");
+            File.WriteAllText(f, "{ poškozené");
+            Is(Pad.LoadBackup(f) == null, "half-written pad state is ignored");
+            string lib = Path.Combine(own, "steamapps"); Directory.CreateDirectory(lib); File.WriteAllText(Path.Combine(lib, "libraryfolders.vdf"), "\"0\" { \"path\"\t\t\"" + own.Replace(@"\", @"\\") + "\" }");
+            Action<int, string, int> game = (id, name, state) => File.WriteAllText(Path.Combine(lib, "appmanifest_" + id + ".acf"), "\"AppState\"\n{\n\t\"appid\"\t\t\"" + id + "\"\n\t\"name\"\t\t\"" + name + "\"\n\t\"StateFlags\"\t\t\"" + state + "\"\n}");
+            game(620, "Portal 2", 4); game(380, "Half-Life 2: Episode One", 68); game(1, "Stahuje se", 1026); game(228980, "Steamworks Common Redistributables", 4);
+            File.WriteAllText(Path.Combine(own, "a.item"), "{\"DisplayName\":\"Hra\",\"AppName\":\"App\",\"CatalogNamespace\":\"ns\",\"CatalogItemId\":\"id\",\"AppCategories\":[\"public\",\"games\"]}"); File.WriteAllText(Path.Combine(own, "b.item"), "{\"DisplayName\":\"Unreal Engine\",\"AppCategories\":[\"engines\"]}");
+            Is(string.Join("|", Games.Steam(own).Select(g => g.Name + "=" + g.Target).OrderBy(x => x)) == "Half-Life 2: Episode One=steam://rungameid/380|Portal 2=steam://rungameid/620" && Games.Steam("").Count == 0, "installed Steam games are found, unfinished downloads and Steam's own parts left out");
+            Is(Games.Epic(own).Single().Target == "com.epicgames.launcher://apps/ns%3Aid%3AApp?action=launch&silent=true" && Games.Epic(own + "x").Count == 0, "installed Epic games are found");
+            Is(Settings.Load(f) == null && File.ReadAllText(f + ".poskozeno") == "{ poškozené", "damaged settings are kept aside");
+            for (int day = 1; day <= 12; day++) { s.Bright = 20 + day; s.Backup(f, new DateTime(2026, 1, day)); }
+            Is(Settings.Backups(f).Count == 10 && Settings.Backups(f)[0].Key.Day == 12 && Settings.Backups(f)[9].Key.Day == 3, "the ten newest backups stay");
+            Is(Settings.Load(f).Bright == 32 && Settings.Load(f).Rescued == "12. 1. 2026", "damaged settings come back from the newest backup");
+            File.WriteAllText(Settings.Backups(f)[0].Value, ""); File.Delete(f); Is(Settings.Load(f).Bright == 31, "a damaged backup is skipped, a missing file is replaced too");
+            Is(Settings.Parse("{\"Profiles\":[{\"Color\":99,\"Keys\":[null]}]}").Current.Lights(k => null).Length == 6, "incomplete settings are repaired");
+        }
+        finally { Directory.Delete(own, true); }
+
+        string d = Path.Combine(Path.GetTempPath(), "keymigo-test-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d);
+        try
+        {
+            Func<string, string, Btn> drop = (n, text) => { File.WriteAllText(Path.Combine(d, n), text); return Drop.FromFile(Path.Combine(d, n)); };
+            Btn web = drop("Seznam – zástupce.url", "[InternetShortcut]\r\nURL=https://seznam.cz/"), game = drop("Hra.url", "[InternetShortcut]\r\nURL=steam://rungameid/1"), folder = Drop.FromFile(d), program = drop("x.exe", "");
+            Sounds.Unpack(Path.Combine(d, "zvuky")); var ours = Sounds.Ours.Select(o => Sounds.Read(Path.Combine(d, "zvuky", o[0] + ".mp3"))).ToList();
+            Is(ours.Count == 7 && ours.All(c => c.Data.Length > c.Rate * c.Channels && c.Data.Length < 5 * c.Rate * c.Channels && c.Data.Max(v => (int)v) > 9000), "all seven sounds that come with the app can be played");
+            string tone = Path.Combine(d, "fanfara.wav"); using (var o = new BinaryWriter(File.Create(tone))) { o.Write(Encoding.ASCII.GetBytes("RIFF")); o.Write(36 + 44100); o.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); o.Write(16); o.Write((short)1); o.Write((short)1); o.Write(44100); o.Write(88200); o.Write((short)2); o.Write((short)16); o.Write(Encoding.ASCII.GetBytes("data")); o.Write(44100); for (int i = 0; i < 22050; i++) o.Write((short)(9000 * Math.Sin(i / 9.0))); }
+            var clip = Sounds.Read(tone); Is(clip.Rate == 44100 && clip.Channels == 1 && Math.Abs(clip.Data.Length - 22050) < 500 && Drop.FromFile(tone).Type == "snd", "a sound file is read and dropping it makes a sound key");
+            Is(web.Type == "web" && web.Target == "https://seznam.cz/" && web.Name == "Seznam", "a dropped web shortcut opens the web");
+            Is(game.Type == "run" && game.Target.EndsWith("Hra.url"), "a dropped game shortcut stays a shortcut");
+            Is(folder.Type == "dir" && folder.Target == d && program.Type == "run" && program.Name == "x", "a dropped folder and program are recognised");
+            Is(Drop.Read(new System.Windows.DataObject("https://a.cz/x")).Target == "https://a.cz/x" && Drop.Read(new System.Windows.DataObject("jen text")) == null, "a dropped link works and plain text is refused");
+        }
+        finally { Directory.Delete(d, true); }
+
+        Console.WriteLine(bad == 0 ? "ALL OK" : bad + " FAILED"); return bad;
+    }
+}

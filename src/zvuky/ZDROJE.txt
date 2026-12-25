@@ -1,0 +1,8 @@
+Vsechny zvuky jsou vystrizene z nahravek pod CC0 1.0 (volne k pouziti) z archive.org:
+smich     GOLD_TAPE_28_29_30_Crowds, G29-40-Theater Audience Laughing
+potlesk   Red_Library_Crowds_Applause, R02-06-Medium Crowd Applause
+buceni    Red_Library_Crowds_Applause, R07-19-Booing, Laughter, Whistles, Applause
+vireni    Red_Library_Music, R16-11-Snare Drum Roll
+pistala   Red_Library_Bells_Horns_Whistles, R21-51-Slide Whistle
+klakson   Red_Library_Bells_Horns_Whistles, R18-31-Old Car Ahooga Horn
+badumtsss buben z Red_Library_Music, R17-07-Snare Drum; cinel a kopak vyrobene vypoctem

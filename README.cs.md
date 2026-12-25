@@ -1,0 +1,82 @@
+<div align="center">
+
+[English](README.md) · **Čeština**
+
+![KEYMIGO](docs/uvod.png)
+
+**[⬇ Stáhnout KEYMIGO](../../releases/latest)** (Windows)
+
+</div>
+
+# KEYMIGO
+
+Česká aplikace pro Windows, která z levného makro padu **HCY-K006** (6 tlačítek a kolečko) udělá pořádný ovládací panel. Příkazy si na tlačítka přetáhneš myší, každé svítí svou barvou a vypnutý mikrofon poznáš podle červené.
+
+![Hlavní okno, vypnutý mikrofon svítí červeně](docs/hlavni.png)
+
+## Co umí
+
+- **Příkazy na tlačítka.** Spustí program, hru, složku nebo web a pošle libovolnou klávesovou zkratku. Přetáhneš je ze seznamu, nebo na tlačítko pustíš soubor z plochy.
+- **Profily.** Jedním tlačítkem přepneš celou sadu a s ní i barvy.
+- **Světla.** Každé tlačítko má vlastní barvu a umí ji po zmáčknutí změnit. Jas světel si nastavíš posuvníkem.
+- **Mikrofon.** Zapíná se a vypíná jedním tlačítkem. Když je vypnutý, svítí červeně.
+- **Kolečko.** Mění hlasitost MASTER v SteelSeries Sonar, nebo jen hry, Discordu či hudby. Při střihu umí posouvat video po snímcích.
+- **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, bučení, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
+- **OBS Studio.** Spustí a zastaví nahrávání a přepíná scény. Tlačítko svítí červeně, jen když se opravdu nahrává.
+- **Tahák.** Na obrazovce ukáže, co které tlačítko dělá.
+- **Zálohy.** Nastavení se zálohuje samo a poslední změnu vrátíš přes Ctrl + Z.
+
+![Profil se zvuky a nahráváním v OBS](docs/zvuky.png)
+
+![Tahák, který se ukáže přes ostatní okna](docs/tahak.png)
+
+## Co potřebuješ
+
+- **Makro pad HCY-K006** připojený kabelem. KEYMIGO zná verzi s označením USB `36ae:246f`, jiné pady nepozná.
+- **Windows 10 nebo 11.** Vyzkoušené je to jen na Windows 11.
+- **SteelSeries GG se Sonarem** pro hlasitost, mikrofon a zvuky do hovoru. Ostatní věci fungují i bez něj.
+
+## Instalace
+
+1. Stáhni `KEYMIGO-Setup.exe` z [Releases](../../releases/latest) a spusť ho.
+2. Program nemá placený podpis, takže Windows nejspíš ukážou modré okno „Systém Windows ochránil váš počítač“. Klikni na **Další informace** a **Přesto spustit**.
+3. Vyber složku a hotovo. Správce počítače k tomu být nemusíš.
+
+Na novou verzi přejdeš tak, že stáhneš novou instalačku a spustíš ji. Tlačítka a barvy zůstanou.
+
+## Zvuky do Discordu a OBS
+
+V Discordu i v OBS nastav jako mikrofon **SteelSeries Sonar - Microphone**. Když máš mikrofon vypnutý, zvuky slyšíš jen ty.
+
+## Propojení s OBS
+
+V OBS otevři **Nástroje → Nastavení WebSocket serveru** a zaškrtni **Povolit WebSocketový server**. Heslo nikam nepřepisuješ, KEYMIGO si ho přečte z nastavení OBS v tomhle počítači a nikam ho neukládá.
+
+## Co dělá s padem a s počítačem
+
+- Pad má vlastní paměť na profily. KEYMIGO používá jen poslední, šestý, a prvních pět nechá být.
+- Když aplikaci ukončíš, vrátí padu původní světla i profil.
+- Na internet se nepřipojuje a nic neodesílá. Mluví jen se Sonarem a OBS přímo v počítači.
+- Nastavení leží v souboru `nastaveni.json` ve složce s aplikací. Odinstalace ho tam nechá.
+
+## Co ještě není vyzkoušené
+
+Ovládání OBS prošlo zatím jen zkouškou s náhradním programem, který se jako OBS chová, a zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
+
+## Sestavení ze zdrojového kódu
+
+Nic se neinstaluje, stačí překladač, který už ve Windows je:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+Skript sestaví `KEYMIGO.exe`, spustí jeho vlastní kontrolu a připraví `instalacka\KEYMIGO-Setup.exe`.
+
+## Autor a poděkování
+
+Vytvořil **Jakub Linart**. Kód vznikal s pomocí Claude Code.
+
+Zvuky jsou vystřižené z volně použitelných nahrávek (CC0 1.0) z archive.org: [smích](https://archive.org/details/GOLD_TAPE_28_29_30_Crowds), [potlesk a bučení](https://archive.org/details/Red_Library_Crowds_Applause), [bubny](https://archive.org/details/Red_Library_Music), [píšťala a klakson](https://archive.org/details/Red_Library_Bells_Horns_Whistles).
+
+KEYMIGO není produkt výrobce padu ani firem SteelSeries, OBS, Discord nebo Mozilla. Jejich názvy a loga patří jim.

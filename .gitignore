@@ -1,0 +1,11 @@
+# sestavené programy, ke stažení jsou v Releases
+KEYMIGO.exe
+instalacka/
+# osobní nastavení a zálohy
+nastaveni.json
+zalohy/
+zvuky/
+!src/zvuky/
+klavesnicka-puvodni.json
+# pracovní náhledy
+obrazky/
