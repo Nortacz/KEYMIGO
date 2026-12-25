@@ -15,12 +15,20 @@ public class Sounds
     public static string Filter { get { return "Zvuky|" + string.Join(";", Types.Select(t => "*" + t)); } }
 
     // sounds that come with the app: resource, name; where they are from is written in src\zvuky\ZDROJE.txt
-    public static readonly string[][] Ours = { new[]{"smich","Smích"}, new[]{"potlesk","Potlesk"}, new[]{"badumtsss","Badumtsss"}, new[]{"vireni","Víření bubnů"}, new[]{"buceni","Bučení"}, new[]{"pistala","Píšťala"}, new[]{"klakson","Klakson"} };
-    // puts them among the settings as ordinary files; an update brings better ones, so a different file is replaced
+    public static readonly string[][] Ours = { new[]{"smich","Smích"}, new[]{"potlesk","Potlesk"}, new[]{"badumtsss","Badumtsss"}, new[]{"vireni","Víření bubnů"}, new[]{"pistala","Píšťala"}, new[]{"klakson","Klakson"} };
+    // puts them next to the program as ordinary files; an update brings better ones, so a different file is replaced
     public static void Unpack(string folder)
     {
         Directory.CreateDirectory(folder);
         foreach (var o in Ours) { string f = Path.Combine(folder, o[0] + ".mp3"); using (var from = Assembly.GetExecutingAssembly().GetManifestResourceStream(o[0] + ".mp3")) if (!File.Exists(f) || new FileInfo(f).Length != from.Length) using (var to = File.Create(f)) from.CopyTo(to); }
+    }
+
+    // takes away only our files, the folder goes when nothing else is in it
+    public static void Remove(string folder)
+    {
+        if (!Directory.Exists(folder)) return;
+        foreach (string f in Ours.Select(o => o[0]).Concat(new[] { "buceni" })) File.Delete(Path.Combine(folder, f + ".mp3")); // booing came with versions up to 1.8.1
+        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
     }
 
     const string Mic = "SteelSeries Sonar - Microphone";

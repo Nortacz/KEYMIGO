@@ -23,7 +23,7 @@ by **Jakub Linart**
 - **Světla.** Každé tlačítko má vlastní barvu a umí ji po zmáčknutí změnit. Jas světel si nastavíš posuvníkem.
 - **Mikrofon.** Zapíná se a vypíná jedním tlačítkem. Když je vypnutý, svítí červeně.
 - **Kolečko.** Mění hlasitost MASTER v SteelSeries Sonar, nebo jen hry, Discordu či hudby. V každém profilu mu můžeš dát jiné příkazy: na otočení doleva, doprava a na zmáčknutí.
-- **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, bučení, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
+- **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
 - **OBS Studio.** Spustí a zastaví nahrávání a přepíná scény. Tlačítko svítí červeně, jen když se opravdu nahrává.
 - **Tahák.** Na obrazovce ukáže, co které tlačítko dělá.
 - **Zálohy.** Nastavení se zálohuje samo a poslední změnu vrátíš přes Ctrl + Z.
@@ -79,6 +79,6 @@ Skript sestaví `KEYMIGO.exe`, spustí jeho vlastní kontrolu a připraví `inst
 
 Vytvořil **Jakub Linart**. Kód vznikal s pomocí Claude Code.
 
-Zvuky jsou vystřižené z volně použitelných nahrávek (CC0 1.0). Z Freesoundu: smích [1](https://freesound.org/s/333403/) a [2](https://freesound.org/s/333400/), potlesk [1](https://freesound.org/s/333386/) a [2](https://freesound.org/s/333404/), bučení [1](https://freesound.org/s/333391/) a [2](https://freesound.org/s/333392/), bubny [1](https://freesound.org/s/201211/), [2](https://freesound.org/s/165523/) a [3](https://freesound.org/s/431813/) a [klakson](https://freesound.org/s/68999/). [Píšťala](https://archive.org/details/Red_Library_Bells_Horns_Whistles) je z archive.org.
+Zvuky jsou vystřižené z volně použitelných nahrávek z Freesoundu. Pod licencí [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): smích [Laugh Track 1](https://freesound.org/s/395410/) (LittleRainySeasons), potlesk [applause big crowd](https://freesound.org/s/124023/) (Kyster) a klakson [Bike Horn double toot](https://freesound.org/s/27882/) (Stickinthemud), všechny zkrácené a hlasitostně srovnané. Pod CC0 1.0: bubny [1](https://freesound.org/s/201211/), [2](https://freesound.org/s/165523/) a [3](https://freesound.org/s/431813/). [Píšťala](https://archive.org/details/Red_Library_Bells_Horns_Whistles) je z archive.org, taky pod CC0 1.0.
 
 KEYMIGO není produkt výrobce padu ani firem SteelSeries, OBS, Discord nebo Mozilla. Jejich názvy a loga patří jim.

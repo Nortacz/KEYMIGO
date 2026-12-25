@@ -25,7 +25,7 @@ The app itself is in Czech.
 - **Lights.** Every key has its own colour and can change it when pressed. A slider sets how bright the lights are.
 - **Microphone.** One key turns it on and off. When it is off, the key is red.
 - **Knob.** Changes the MASTER volume in SteelSeries Sonar, or only the game, Discord or music. In every profile you can give it other commands: one for turning left, one for turning right and one for pressing it.
-- **Sounds.** Laughter, applause, badumtsss, drum roll, booing, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
+- **Sounds.** Laughter, applause, badumtsss, drum roll, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
 - **OBS Studio.** Starts and stops recording and switches scenes. The key turns red only when OBS is really recording.
 - **Cheat sheet.** Shows on screen what each key does.
 - **Backups.** Settings are backed up automatically and Ctrl + Z takes back the last change.
@@ -81,6 +81,6 @@ The script builds `KEYMIGO.exe`, runs its self-check and prepares `instalacka\KE
 
 Made by **Jakub Linart**. The code was written with the help of Claude Code.
 
-The sounds are cut from free recordings (CC0 1.0). From Freesound: laughter [1](https://freesound.org/s/333403/) and [2](https://freesound.org/s/333400/), applause [1](https://freesound.org/s/333386/) and [2](https://freesound.org/s/333404/), booing [1](https://freesound.org/s/333391/) and [2](https://freesound.org/s/333392/), drums [1](https://freesound.org/s/201211/), [2](https://freesound.org/s/165523/) and [3](https://freesound.org/s/431813/) and the [horn](https://freesound.org/s/68999/). The [whistle](https://archive.org/details/Red_Library_Bells_Horns_Whistles) is from archive.org.
+The sounds are cut from free recordings on Freesound. Under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): laughter [Laugh Track 1](https://freesound.org/s/395410/) by LittleRainySeasons, applause [applause big crowd](https://freesound.org/s/124023/) by Kyster and the horn [Bike Horn double toot](https://freesound.org/s/27882/) by Stickinthemud, all shortened and levelled. Under CC0 1.0: drums [1](https://freesound.org/s/201211/), [2](https://freesound.org/s/165523/) and [3](https://freesound.org/s/431813/). The [whistle](https://archive.org/details/Red_Library_Bells_Horns_Whistles) is from archive.org, also CC0 1.0.
 
 KEYMIGO is not a product of the pad's maker, SteelSeries, OBS, Discord or Mozilla. Their names and logos belong to them.

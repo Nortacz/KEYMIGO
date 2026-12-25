@@ -24,7 +24,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.8.1.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.8.2.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
@@ -50,7 +50,7 @@ public class Deck
     readonly HashSet<Btn> lit = new HashSet<Btn>(); // keys pressed into their other colour
     readonly Stack<Step> past = new Stack<Step>(); string last;
 
-    string SoundFolder { get { return Path.Combine(Path.GetDirectoryName(file), "zvuky"); } }
+    static readonly string SoundFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "zvuky"); // next to the program
     readonly Obs obs = new Obs(Obs.Settings); string scenes = ""; readonly Sounds sounds = new Sounds();
 
     T F<T>(string name) where T : class { return (T)w.FindName(name); }
@@ -60,7 +60,7 @@ public class Deck
         app = a; file = settingsFile;
         using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream("Window.xaml")) w = (Window)XamlReader.Load(x);
         installed = Installed();
-        s = Settings.Load(file) ?? FirstRun(installed); s.Offer(installed); s.OfferSounds(); s.Fix(); string trouble = null; try { Sounds.Unpack(SoundFolder); } catch (Exception e) { trouble = e.Message; }
+        s = Settings.Load(file) ?? FirstRun(installed); s.Offer(installed); s.OfferSounds(); s.Fix(); string trouble = null; try { Sounds.Unpack(SoundFolder); string old = Path.Combine(Path.GetDirectoryName(file), "zvuky"); if (!old.Equals(SoundFolder, StringComparison.OrdinalIgnoreCase)) Sounds.Remove(old); } catch (Exception e) { trouble = e.Message; }
         s.FindSounds(SoundFolder); last = Content();
         pad = new Pad(Path.Combine(Path.GetDirectoryName(file), "klavesnicka-puvodni.json"));
         BuildOnce();

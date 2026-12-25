@@ -1,10 +1,10 @@
-Vsechny zvuky jsou vystrizene z nahravek pod CC0 1.0 (volne k pouziti).
-Z Freesoundu, stazene z datove sady FSD50K (cislo = freesound.org/s/cislo):
-smich     333403 Laugh 1 pun dad joke + 333400 Laugh 2 good natured (jayfrosting)
-potlesk   333386 Applause 2 + 333404 Cheer 2 (jayfrosting)
-buceni    333391 Boo 1 very angry + 333392 Boo 6 Get Off the Stage (jayfrosting)
+Z Freesoundu, stazene z datove sady FSD50K (cislo = freesound.org/s/cislo).
+CC BY 3.0 (creativecommons.org/licenses/by/3.0, autor se musi uvest), zkracene a srovnana hlasitost:
+smich     395410 Laugh Track 1.mp3 (LittleRainySeasons)
+potlesk   124023 applause big crowd.wav (Kyster)
+klakson   27882 Bike Horn double toot.wav (Stickinthemud)
+CC0 1.0 (volne k pouziti):
 vireni    201211 Drum Roll Please (Scheffler)
 badumtsss 431813 Ba Dum ... Crickets (DJczyszy), cinel z 165523 snare roll hit crash (zemidlo)
-klakson   68999 airhorn-short (guitarguy1985)
-Z archive.org:
+Z archive.org, CC0 1.0:
 pistala   Red_Library_Bells_Horns_Whistles, R21-51-Slide Whistle

@@ -61,7 +61,7 @@ public static class Setup
     static string Default { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KEYMIGO"); } }
     // Program Files: only an administrator may write there
     static bool Guarded(string dir) { return new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Any(p => Path.GetFullPath(dir).StartsWith(Environment.GetFolderPath(p) + "\\", StringComparison.OrdinalIgnoreCase)); }
-    // where the app in this folder keeps its settings, backups and sounds
+    // where the app in this folder keeps its settings and backups; the sounds are always next to the program
     public static string Data(string dir) { return Guarded(dir) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KEYMIGO") : dir; }
     static void Start(string args) { Process.Start(new ProcessStartInfo(Path.Combine(Installed, "KEYMIGO.exe"), args) { UseShellExecute = true, WorkingDirectory = Installed }); }
 
@@ -98,10 +98,11 @@ public static class Setup
         try { using (var p = Process.Start(new ProcessStartInfo(Me, args) { Verb = "runas", UseShellExecute = true })) { p.WaitForExit(); if (p.ExitCode != 0) throw new IOException("Do Program Files se nepodařilo zapsat."); } }
         catch (Win32Exception e) { if (e.NativeErrorCode != 1223) throw; throw new IOException("Bez povolení od Windows to do Program Files nejde. Zkus to znovu a klikni na Ano."); }
     }
-    public static int Copy(string dir) { try { if (!Guarded(dir)) return 1; Bring(dir); Swap(dir); return 0; } catch (Exception) { return 1; } }
+    public static int Copy(string dir) { try { if (!Guarded(dir)) return 1; Bring(dir); Sounds.Unpack(Path.Combine(dir, "zvuky")); Swap(dir); return 0; } catch (Exception) { return 1; } }
     // a running exe cannot delete itself; the folder goes only when nothing is left in it
     public static int Remove()
     {
+        Sounds.Remove(Path.Combine(Path.GetDirectoryName(Me), "zvuky"));
         Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + Me + "\" & rmdir \"" + Path.GetDirectoryName(Me) + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
         return 0;
     }
