@@ -6,6 +6,8 @@
 
 **[⬇ Stáhnout KEYMIGO](../../releases/latest)** (Windows)
 
+by **Jakub Linart**
+
 </div>
 
 # KEYMIGO
