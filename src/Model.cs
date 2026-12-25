@@ -9,15 +9,24 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Input;
 
-// Type: none, run (program), dir (folder), web, keys (shortcut), prof (profile id), mic, knob (Sonar channel), sheet, snd (sound file), rec (OBS recording), scene (OBS scene)
+// Type: none, run (program), dir (folder), web, keys (shortcut), prof (profile id), mic, knob (Sonar channel), vol (up, down or mute, for the knob), sheet, snd (sound file), rec (OBS recording), scene (OBS scene)
 public class Btn { public string Type = "none"; public string Target = ""; public string Name = ""; public int Color = -1;
     // colour after a press, -1 = no change (red for the microphone); Blink = only for a moment, otherwise until the next press
     public int Pressed = -1; public bool Blink; }
 
 public class Profile
 {
-    public string Id = Guid.NewGuid().ToString("N"); public string Name = ""; public int Color; public string Knob = "vol";
-    public List<Btn> Keys = new List<Btn>();
+    public string Id = Guid.NewGuid().ToString("N"); public string Name = ""; public int Color; public string Knob = "vol"; // Knob is read only from settings older than 1.8
+    public const int Up = 6, Down = 7, Push = 8; public List<Btn> Keys = new List<Btn>(); // six keys, then the knob: turned right, turned left, pressed
+
+    // the two ready-made ways for the knob: volume, or frame by frame
+    public static List<Btn> Wheel(bool frames)
+    {
+        Func<string, string, string, Btn> make = (type, target, name) => new Btn { Type = type, Target = target, Name = name };
+        return frames ? new List<Btn> { make("keys", "→", "Snímek vpřed"), make("keys", "←", "Snímek zpět"), make("keys", "Mezerník", "Přehrát / pauza") } : new List<Btn> { make("vol", "up", ""), make("vol", "down", ""), make("vol", "mute", "") };
+    }
+    public bool Turns(bool frames) { return Keys.Skip(6).Select(k => k.Type + k.Target).SequenceEqual(Wheel(frames).Select(k => k.Type + k.Target)); }
+    public bool ByVolume() { return Keys[Up].Type == "vol" || Keys[Down].Type == "vol"; }
 
     // palette colour of a key; on = its state after a press, null = nobody knows it, so it stays dark
     public int Shade(Btn k, bool? on)
@@ -25,7 +34,7 @@ public class Profile
         int pressed = k.Pressed < 0 && k.Type == "mic" ? Palette.Red : k.Pressed;
         return on == null ? Palette.Off : on.Value && pressed >= 0 ? pressed : k.Color < 0 ? Color : k.Color;
     }
-    public int[] Lights(Func<Btn, bool?> on) { return Keys.Select(k => Palette.Light(Shade(k, on(k)))).ToArray(); }
+    public int[] Lights(Func<Btn, bool?> on) { return Keys.Take(6).Select(k => Palette.Light(Shade(k, on(k)))).ToArray(); }
 }
 
 public class AppEntry { public string Name; public string Target; }
@@ -106,9 +115,10 @@ public class Settings
         if (Logo < 0 || Logo >= Logos) Logo = 2; if (Bright < 20 || Bright > 100) Bright = 100;
         foreach (var p in Profiles)
         {
-            p.Id = p.Id ?? Guid.NewGuid().ToString("N"); p.Name = p.Name ?? ""; if (p.Knob != "frame") p.Knob = "vol";
+            p.Id = p.Id ?? Guid.NewGuid().ToString("N"); p.Name = p.Name ?? "";
             if (!Palette.Valid(p.Color)) p.Color = Palette.White;
-            p.Keys = (p.Keys ?? new List<Btn>()).Select(k => k ?? new Btn()).Concat(Enumerable.Range(0, 6).Select(_ => new Btn())).Take(6).ToList();
+            var all = (p.Keys ?? new List<Btn>()).Select(k => k ?? new Btn()).ToList();
+            p.Keys = all.Concat(Enumerable.Range(0, 6).Select(_ => new Btn())).Take(6).Concat(all.Count < 9 ? Profile.Wheel(p.Knob == "frame") : all.Skip(6).Take(3)).ToList();
             foreach (var k in p.Keys)
             {
                 k.Type = k.Type ?? "none"; k.Target = k.Target ?? ""; k.Name = k.Name ?? "";

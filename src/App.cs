@@ -24,7 +24,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.7.1.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.8.0.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
@@ -39,7 +39,8 @@ public class Deck
     readonly Forms.NotifyIcon tray = new Forms.NotifyIcon();
     readonly DispatcherTimer saver = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
     readonly Bubble sheet = new Bubble("KEYMIGO: tahák", true), bubble = new Bubble("KEYMIGO: bublina"); bool aboutMic; DateTime until; // what the bubble is about and when it goes away
-    readonly Button[] keys = new Button[6], crosses = new Button[6];
+    DateTime turning; bool once; // see Turn
+    readonly Button[] keys = new Button[9], crosses = new Button[9]; // numbered like Profile.Keys
     static readonly TimeSpan NapAfter = TimeSpan.FromMinutes(10); bool asleep;
     readonly List<AppEntry> installed; List<AppEntry> games = Games.Installed(); Settings s;
     int sel; string open = "", channel = "masters"; bool filling, drawing, quitting, toldAboutTray, pick, game; Point? dragFrom; ContextMenu menu;
@@ -59,7 +60,7 @@ public class Deck
         app = a; file = settingsFile;
         using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream("Window.xaml")) w = (Window)XamlReader.Load(x);
         installed = Installed();
-        s = Settings.Load(file) ?? FirstRun(installed); s.Offer(installed); s.OfferSounds(); last = Content(); string trouble = null; try { Sounds.Unpack(SoundFolder); } catch (Exception e) { trouble = e.Message; }
+        s = Settings.Load(file) ?? FirstRun(installed); s.Offer(installed); s.OfferSounds(); s.Fix(); last = Content(); string trouble = null; try { Sounds.Unpack(SoundFolder); } catch (Exception e) { trouble = e.Message; }
         pad = new Pad(Path.Combine(Path.GetDirectoryName(file), "klavesnicka-puvodni.json"));
         BuildOnce();
         pad.Changed += () => w.Dispatcher.BeginInvoke(new Action(Links));
@@ -155,6 +156,7 @@ public class Deck
     }
 
     string ProfileName(string id) { var p = s.Profiles.FirstOrDefault(x => x.Id == id); return p == null ? null : NameOf(p); }
+    static string Place(int i) { return i < 6 ? "Tlačítko " + (i + 1) : i == Profile.Up ? "Kolečko doprava" : i == Profile.Down ? "Kolečko doleva" : "Zmáčknutí kolečka"; }
     static string NameOf(Profile p) { return p.Name.Trim() == "" ? "Bez názvu" : p.Name.Trim(); }
 
     string NameOf(Btn k)
@@ -167,6 +169,7 @@ public class Deck
             case "mic": return "Mikrofon";
             case "sheet": return "Tahák";
             case "rec": return "Nahrávat";
+                case "vol": return t == "mute" ? "Ztlumit" : t == "up" ? "Hlasitost +" : "Hlasitost −";
             case "snd": return t == "" ? "Přehrát zvuk" : Path.GetFileNameWithoutExtension(t);
             case "prof": return "Na " + (ProfileName(t) ?? "smazaný profil");
             case "dir": { string n = Path.GetFileName(t.TrimEnd('\\', '/')); return n == "" ? "Otevřít složku" : n; }
@@ -224,8 +227,8 @@ public class Deck
 
     void Press(int i, bool fromWindow)
     {
-        Btn k = s.Current.Keys[i]; string t = k.Target.Trim(); bool read = sheet.Visible; sheet.Hide(); // whoever presses a key has found it
-        if (k.Pressed >= 0 && Lightable(k) && !Tracked(k))
+        Btn k = s.Current.Keys[i]; string t = k.Target.Trim(); bool read = sheet.Visible; if (k.Type != "vol") sheet.Hide(); // whoever presses a key has found it
+        if (i < 6 && k.Pressed >= 0 && Lightable(k) && !Tracked(k))
         {
             if (k.Blink) { lit.Add(k); var off = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) }; off.Tick += delegate { off.Stop(); lit.Remove(k); Draw(); }; off.Start(); }
             else if (!lit.Remove(k)) lit.Add(k);
@@ -235,15 +238,16 @@ public class Deck
         {
             switch (k.Type)
             {
-                case "none": Say("Tlačítko " + (i + 1) + " je prázdné. Vyber mu něco ze seznamu vpravo."); break;
+                case "none": Say(Place(i) + " je prázdné. Vyber mu něco ze seznamu vpravo."); break;
                 case "sheet": if (!read) Cheat(6); break;
                 case "mic": Announce(true); sonar.ToggleMute("chatCapture"); if (sonar.State == null) Say("Mikrofon nejde přepnout, Sonar " + sonar.Status + ".", true); break;
                 case "knob": channel = channel == t ? "masters" : t; Say("Kolečko teď ovládá: " + ChannelName() + "."); Draw(); Announce(false); Tell(); break;
+                case "vol": Announce(false); if (t == "mute") sonar.ToggleMute(channel); else sonar.Turn(channel, t == "up" ? 1 : -1); break;
                 case "prof": if (ProfileName(t) == null) Say("Tenhle profil už neexistuje. Vyber jiný dole.", true); else Go(t); break;
                 case "keys":
                     if (Combo.Parse(t) == null) Say("Tlačítku chybí zkratka. Nastav ji dole.", true);
                     else if (fromWindow && !t.StartsWith("Media")) Say("Zkratka " + t + " jde do programu, který je zrovna vpředu. Vyzkoušej ji přímo tlačítkem na klávesnici.");
-                    else Combo.Send(t, 50); break;
+                    else Combo.Send(t, i == Profile.Up || i == Profile.Down ? 0 : 50); break; // turning sends many, waiting would make it lag
                 case "snd": if (File.Exists(t)) sounds.Play(t); else Say(t == "" ? "Tlačítku chybí zvuk. Vyber ho dole." : "Zvuk neexistuje: " + t, true); break;
                 case "rec": case "scene":
                     if (obs.State == null) Trouble(obs.Status == Obs.Off ? "OBS neběží" : "OBS", obs.Status == Obs.Off ? "Zapni OBS a zmáčkni to znovu." : obs.Status == Obs.Closed ? AllowObs : "KEYMIGO se k OBS nemůže připojit.");
@@ -271,12 +275,16 @@ public class Deck
     }
     static void Run(string what) { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true, WorkingDirectory = File.Exists(what) ? Path.GetDirectoryName(what) : "" }); }
 
+    // volume and shortcuts go with every step; opening a program or switching a profile happens once, until the knob rests for a moment
     void Turn(int d)
     {
-        if (s.KnobReversed) d = -d;
-        if (s.Current.Knob == "frame") Combo.Send(d > 0 ? "→" : "←"); else { Announce(false); sonar.Turn(channel, d); }
+        if (!once || DateTime.UtcNow > turning)
+        {
+            int i = d > 0 != s.KnobReversed ? Profile.Up : Profile.Down; var k = s.Current.Keys[i];
+            once = k.Type != "vol" && (k.Type != "keys" || Combo.Parse(k.Target) == null); Press(i, w.IsActive);
+        }
+        turning = DateTime.UtcNow.AddMilliseconds(400);
     }
-    void PressKnob() { if (s.Current.Knob == "frame") Combo.Send("Mezerník"); else { Announce(false); sonar.ToggleMute(channel); } }
 
     // the bubble waits for Sonar's answer, so it never shows the old volume
     void Announce(bool mic) { aboutMic = mic; until = DateTime.UtcNow.AddSeconds(1.8); }
@@ -288,6 +296,8 @@ public class Deck
         else if (aboutMic) bubble.Show(c.Muted ? "\uEC54" : "\uE720", title, c.Muted ? "vypnutý" : "zapnutý", -1, c.Muted ? Red : Palette.Hex(0), left);
         else bubble.Show(c.Muted ? "\uE74F" : "\uE767", title, c.Muted ? "ztlumeno" : Math.Round(c.Volume * 100) + " %", c.Volume, c.Muted ? Red : Palette.Hex(s.Current.Color), left);
     }
+    static readonly int[] Wheel = { Profile.Down, Profile.Push, Profile.Up }; // as they stand in the window, from the left
+    static string WheelName(Profile p) { return p.Turns(true) ? "Snímky" : "Vlastní"; }
     string ChannelName() { return Channels.First(c => c[0] == channel)[1]; }
     void Go(string id) { s.Active = id; Save(); Select(sel); Library(); Say("Profil " + NameOf(s.Current) + "."); if (!w.IsActive) Cheat(3); }
 
@@ -297,12 +307,14 @@ public class Deck
     {
         var p = s.Current; var all = new DockPanel();
         var title = new TextBlock { Text = NameOf(p), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(6, 2, 0, 6) }; DockPanel.SetDock(title, Dock.Top); all.Children.Add(title);
-        var c = p.Knob == "frame" || sonar.State == null ? null : sonar.State[channel];
+        var c = !p.ByVolume() || sonar.State == null ? null : sonar.State[channel];
         var knob = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        knob.Children.Add(new TextBlock { Text = p.Knob == "frame" ? "Snímky" : ChannelName(), FontSize = 14, TextAlignment = TextAlignment.Center });
-        if (p.Knob != "frame") knob.Children.Add(new TextBlock { Text = c == null ? "?" : c.Muted ? "Ticho" : Math.Round(c.Volume * 100) + " %", FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center });
-        var round = new Border { Width = 124, Height = 124, CornerRadius = new CornerRadius(62), Margin = new Thickness(14, 0, 6, 0), Background = Paint("#1A1F28"), BorderBrush = Paint(c != null && c.Muted ? Red : Palette.Hex(p.Color)), BorderThickness = new Thickness(6), Child = knob };
-        DockPanel.SetDock(round, Dock.Right); all.Children.Add(round);
+        knob.Children.Add(new TextBlock { Text = p.ByVolume() ? ChannelName() : WheelName(p), FontSize = 14, TextAlignment = TextAlignment.Center });
+        if (p.ByVolume()) knob.Children.Add(new TextBlock { Text = c == null ? "?" : c.Muted ? "Ticho" : Math.Round(c.Volume * 100) + " %", FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center });
+        var round = new Border { Width = 124, Height = 124, CornerRadius = new CornerRadius(62), Margin = new Thickness(0, 0, 0, 6), Background = Paint("#1A1F28"), BorderBrush = Paint(c != null && c.Muted ? Red : Palette.Hex(p.Color)), BorderThickness = new Thickness(6), Child = knob };
+        var side = new StackPanel { Width = 156, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; side.Children.Add(round);
+        if (!p.Turns(false)) foreach (int i in Wheel) side.Children.Add(new TextBlock { Text = (i == Profile.Up ? "Doprava: " : i == Profile.Down ? "Doleva: " : "Stisk: ") + NameOf(p.Keys[i]), FontSize = 13, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        DockPanel.SetDock(side, Dock.Right); all.Children.Add(side);
         var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Rows = 2 }; TextElement.SetFontSize(grid, 15); all.Children.Add(grid);
         for (int i = 0; i < 6; i++)
         {
@@ -319,7 +331,7 @@ public class Deck
         HwndSource.FromHwnd(h).AddHook((IntPtr hwnd, int msg, IntPtr id, IntPtr l, ref bool done) => {
             if (msg != 0x0312) return IntPtr.Zero;
             int n = id.ToInt32(); done = true;
-            if (n < 6) FromPad(n); else if (n == 8) PressKnob(); else Turn(n == 6 ? 1 : -1);
+            if (n < 6) FromPad(n); else if (n == 8) Press(Profile.Push, w.IsActive); else Turn(n == 6 ? 1 : -1);
             return IntPtr.Zero;
         });
         var taken = Enumerable.Range(0, 9).Where(i => !RegisterHotKey(h, i, i < 6 || i == 8 ? 0x4000u : 0u, 0x7Cu + (uint)i)).Select(i => "F" + (13 + i)).ToList();
@@ -330,8 +342,7 @@ public class Deck
     // ---- window ----
     void BuildOnce()
     {
-        var grid = F<System.Windows.Controls.Primitives.UniformGrid>("Keys");
-        for (int n = 0; n < 6; n++)
+        foreach (int n in Enumerable.Range(0, 6).Concat(Wheel))
         {
             int i = n; var b = keys[i] = new Button { Style = (Style)w.FindResource("Deck") };
             b.Click += delegate { Select(i); if (Key().Type == "none") Menu(i); };
@@ -344,15 +355,16 @@ public class Deck
                 e.Effects = Effect(e); e.Handled = true;
                 var item = e.Data.GetData(typeof(Item)) as Item;
                 if (item != null) { sel = i; Put(item); }
-                else if (e.Data.GetDataPresent(typeof(int))) { int from = (int)e.Data.GetData(typeof(int)); var k = s.Current.Keys; var x = k[i]; k[i] = k[from]; k[from] = x; Save(); Select(i); Say("Tlačítka jsou prohozená."); }
+                else if (e.Data.GetDataPresent(typeof(int))) { int from = (int)e.Data.GetData(typeof(int)); var k = s.Current.Keys; var x = k[i]; k[i] = k[from]; k[from] = x; Save(); Select(i); Say("Příkazy jsou prohozené."); }
                 else
                 {
                     Btn k = null; try { k = Drop.Read(e.Data); } catch (Exception x) { Say("Tohle na tlačítko nejde: " + x.Message, true); }
                     if (k != null) { sel = i; Put(new Item { Type = k.Type, Target = k.Target, Name = k.Name }); }
                 }
             };
-            var cross = crosses[i] = new Button { Style = (Style)w.FindResource("Cross"), ToolTip = "Vymazat tlačítko" }; cross.Click += delegate { sel = i; Clear(); keys[i].Focus(); };
-            var cell = new Grid(); cell.Children.Add(b); cell.Children.Add(cross); grid.Children.Add(cell);
+            var cross = crosses[i] = new Button { Style = (Style)w.FindResource("Cross"), ToolTip = "Vymazat" }; cross.Click += delegate { sel = i; Clear(); keys[i].Focus(); };
+            var cell = new Grid(); cell.Children.Add(b); cell.Children.Add(cross); F<System.Windows.Controls.Primitives.UniformGrid>(i < 6 ? "Keys" : "KnobKeys").Children.Add(cell);
+            if (i > 5) { b.Height = 60; cross.VerticalAlignment = VerticalAlignment.Center; cross.Margin = new Thickness(0, 0, 13, 0); }
         }
         var auto = new RadioButton { Style = (Style)w.FindResource("Pill"), GroupName = "kc", Content = "Podle profilu", Tag = -1 };
         Chosen(auto, () => { Key().Color = -1; Changed(); }); F<StackPanel>("KeyColors").Children.Add(auto);
@@ -394,8 +406,8 @@ public class Deck
         On("Clear", Clear);
         On("AddApp", () => { pick = game = false; View(true); }); On("Back", () => View(false)); On("FromDisk", FromDisk);
         On("Reconnect", () => { pad.Reconnect(); Say("Připojuju klávesnici."); }); On("DeleteProfile", DeleteProfile);
-        Chosen(F<RadioButton>("KnobVol"), () => { s.Current.Knob = "vol"; Changed(); });
-        Chosen(F<RadioButton>("KnobFrame"), () => { s.Current.Knob = "frame"; Changed(); });
+        Chosen(F<RadioButton>("KnobVol"), () => Ready(false));
+        Chosen(F<RadioButton>("KnobFrame"), () => Ready(true));
         Ticked("KnobReversed", on => { s.KnobReversed = on; Save(); });
         saver.Tick += delegate { SaveNow(); };
         w.Closing += (o, e) => {
@@ -420,7 +432,8 @@ public class Deck
         Select(i); if (F<DockPanel>("AppsView").IsVisible) View(false);
         menu = new ContextMenu { Style = (Style)w.FindResource("Menu"), PlacementTarget = keys[i], Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         Action<string, string, Action> add = (icon, text, f) => Entry(menu, icon, text, f);
-        add("\uE768", "Spustit program", () => { pick = true; game = false; View(true); Say("Vyber program pro tlačítko " + (sel + 1) + "."); });
+        if (i > 5) foreach (bool frames in new[] { false, true }) { var k = Profile.Wheel(frames)[i - 6]; add(IconOf(k, false), NameOf(k), () => Put(new Item { Type = k.Type, Target = k.Target, Name = k.Name })); }
+        add("\uE768", "Spustit program", () => { pick = true; game = false; View(true); Say("Vyber program. " + Place(sel) + " ho pak spustí."); });
         add("\uE8B7", "Otevřít složku", () => { string f = PickFolder(""); if (f != null) Put(new Item { Type = "dir", Target = f }); });
         add("\uE774", "Otevřít web", () => Put(new Item { Type = "web" }));
         add("\uE765", "Klávesová zkratka", () => Put(new Item { Type = "keys" }));
@@ -436,7 +449,8 @@ public class Deck
         var m = new MenuItem { Header = d, Style = (Style)w.FindResource("MenuRow") }; AutomationProperties.SetName(m, text); to.Items.Add(m);
         m.Click += delegate { w.Dispatcher.BeginInvoke(f, DispatcherPriority.Input); }; // after the menu has given the focus back
     }
-    void Clear() { string was = NameOf(Key()); s.Current.Keys[sel] = new Btn(); Save(); Select(sel); Say("Tlačítko " + (sel + 1) + " (" + was + ") je vymazané. Zpátky ho dáš přes Vrátit změnu."); }
+    void Ready(bool frames) { var k = s.Current.Keys; k.RemoveRange(6, 3); k.AddRange(Profile.Wheel(frames)); Save(); Select(sel); Say(frames ? "Kolečko teď posouvá video po snímcích." : "Kolečko teď mění hlasitost."); }
+    void Clear() { string was = NameOf(Key()); s.Current.Keys[sel] = new Btn(); Save(); Select(sel); Say(Place(sel) + " (" + was + ") je vymazané. Zpátky ho dáš přes Vrátit změnu."); }
 
     void On(string name, Action f) { F<Button>(name).Click += delegate { f(); }; }
     // Checked instead of Click, so screen readers can choose too
@@ -502,7 +516,7 @@ public class Deck
     void Put(Item i)
     {
         var k = Key(); lit.Remove(k); if (i.Type == "mic" || k.Type == "rec") k.Pressed = -1; if (i.Pressed >= 0) { k.Pressed = i.Pressed; k.Blink = false; } k.Type = i.Type; k.Target = i.Target; k.Name = i.Name; Save(); Select(sel);
-        Say("Vloženo na tlačítko " + (sel + 1) + ". " + i.Hint);
+        Say(Place(sel) + ": vloženo. " + i.Hint);
         if (i.Target == "" && F<StackPanel>("TargetWrap").IsVisible) { F<TextBox>("Target").Focus(); Say(i.Type == "keys" ? "Teď na velké klávesnici zmáčkni zkratku, která se má uložit." : i.Type == "snd" ? "Vyber dole zvuk ze souboru." : "Doplň dole, co se má otevřít."); }
     }
 
@@ -514,7 +528,7 @@ public class Deck
         string label = k.Type == "snd" ? "Který zvuk" : k.Type == "dir" ? "Která složka" : k.Type == "web" ? "Adresa webu" : k.Type == "keys" ? "Které klávesy (klikni a zmáčkni je)" : "Který program";
         F<TextBlock>("TargetLabel").Text = label; AutomationProperties.SetName(F<TextBox>("Target"), label);
         F<TextBox>("Target").IsReadOnly = k.Type == "keys"; F<TextBox>("Target").Text = k.Target; F<TextBox>("KeyName").Text = k.Name; F<TextBox>("ProfileName").Text = s.Current.Name;
-        Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k));
+        Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k)); F<FrameworkElement>("Colors").Visibility = i < 6 ? Visibility.Visible : Visibility.Hidden; // the knob has no light
         F<TextBlock>("PressedLabel").Text = k.Type == "mic" ? "Barva vypnutého mikrofonu" : k.Type == "rec" ? "Barva při nahrávání" : k.Type == "snd" ? "Barva, když zvuk hraje" : "Barva po zmáčknutí"; F<StackPanel>("PressedColors").Children[0].Visibility = k.Type == "mic" ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetColumn(F<StackPanel>("NameWrap"), target || k.Type == "prof" ? 2 : 0);
         filling = false; Draw();
@@ -553,15 +567,16 @@ public class Deck
     {
         var p = new Profile { Name = "Profil " + (s.Profiles.Count + 1), Color = new[] { 0, 2, 3 }[s.Profiles.Count % 3] };
         p.Keys = Enumerable.Range(0, 5).Select(_ => new Btn()).Concat(new[] { new Btn { Type = "prof", Target = s.Profiles[0].Id, Color = s.Profiles[0].Color } }).ToList();
-        s.Profiles.Add(p); sel = 0; Go(p.Id);
+        s.Profiles.Add(p); s.Fix(); sel = 0; Go(p.Id);
     }
 
     bool? Muted { get { var state = sonar.State; return state == null ? (bool?)null : state["chatCapture"].Muted; } }
     string Label(Btn k) { bool? muted = k.Type == "mic" ? Muted : false; return NameOf(k) + (muted == true ? " vypnutý" : muted == null ? " (Sonar neběží)" : ""); }
+    FrameworkElement Sign(Btn k, double size) { return k.Type == "run" ? Picture(k.Target, NameOf(k), size) : Icon(IconOf(k, Muted == true), size); }
     // what is written on a key, in the window and on the cheat sheet
     FrameworkElement Face(int i)
     {
-        var k = s.Current.Keys[i]; var g = new DockPanel(); var top = k.Type == "run" ? Picture(k.Target, NameOf(k), 24) : Icon(IconOf(k, Muted == true), 24);
+        var k = s.Current.Keys[i]; var g = new DockPanel(); var top = Sign(k, 24);
         top.HorizontalAlignment = HorizontalAlignment.Left; DockPanel.SetDock(top, Dock.Top); g.Children.Add(top);
         var bottom = new DockPanel { VerticalAlignment = VerticalAlignment.Bottom }; g.Children.Add(bottom);
         var no = new TextBlock { Text = (i + 1).ToString(), FontSize = 12, VerticalAlignment = VerticalAlignment.Bottom }; DockPanel.SetDock(no, Dock.Right); bottom.Children.Add(no);
@@ -580,15 +595,15 @@ public class Deck
         foreach (var x in s.Profiles) { var y = x; var t = ProfilePill(x, "tabs", x == p, () => Go(y.Id)); tabs.Children.Add(t); if (focus && x == p) t.Focus(); }
         if (s.Profiles.Count < 5) { var n = new Button { Content = "+  Nový profil" }; n.Click += delegate { NewProfile(); }; tabs.Children.Add(n); }
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 9; i++)
         {
-            var k = p.Keys[i]; string color = Palette.Hex(p.Shade(k, IsOn(k))), name = Label(k);
+            var k = p.Keys[i]; string color = i < 6 ? Palette.Hex(p.Shade(k, IsOn(k))) : "#6B7486", name = Label(k);
             keys[i].BorderBrush = Paint(color); keys[i].Background = Paint(color, 0.22); keys[i].Tag = i == sel ? Brushes.White : Brushes.Transparent; keys[i].Opacity = k.Type == "none" ? 0.6 : 1;
-            crosses[i].Visibility = k.Type == "none" ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(crosses[i], "Vymazat tlačítko " + (i + 1) + ": " + name);
-            keys[i].Content = Face(i); AutomationProperties.SetName(keys[i], "Tlačítko " + (i + 1) + ": " + name);
+            crosses[i].Visibility = k.Type == "none" ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(crosses[i], "Vymazat " + Place(i).ToLower() + ": " + name);
+            keys[i].Content = i < 6 ? Face(i) : Line(Sign(k, 18), name, Place(i), null); AutomationProperties.SetName(keys[i], Place(i) + ": " + name);
         }
 
-        F<TextBlock>("Title").Text = "Tlačítko " + (sel + 1) + ": " + NameOf(Key());
+        F<TextBlock>("Title").Text = Place(sel) + ": " + NameOf(Key());
         var to = F<WrapPanel>("To"); to.Children.Clear();
         foreach (var x in s.Profiles) { var y = x; to.Children.Add(ProfilePill(x, "to", x.Id == Key().Target, () => { Key().Target = y.Id; Changed(); })); }
         Mark("KeyColors", Key().Color);
@@ -597,12 +612,12 @@ public class Deck
         Mark("ProfileColors", p.Color);
         F<Button>("DeleteProfile").IsEnabled = s.Profiles.Count > 1;
 
-        bool frame = p.Knob == "frame"; F<RadioButton>("KnobVol").IsChecked = !frame; F<RadioButton>("KnobFrame").IsChecked = frame;
-        var c = state == null ? null : state[channel]; double v = frame ? 1 : c == null ? 0 : c.Volume; var arc = F<System.Windows.Shapes.Ellipse>("Arc");
-        arc.Stroke = Paint(!frame && c != null && c.Muted ? Red : Palette.Hex(p.Color)); arc.StrokeDashArray = new DoubleCollection { v * 32.99, 100 }; // three quarters of the circle
+        bool loud = p.ByVolume(); F<RadioButton>("KnobVol").IsChecked = p.Turns(false); F<RadioButton>("KnobFrame").IsChecked = p.Turns(true);
+        var c = state == null ? null : state[channel]; double v = !loud ? 1 : c == null ? 0 : c.Volume; var arc = F<System.Windows.Shapes.Ellipse>("Arc");
+        arc.Stroke = Paint(loud && c != null && c.Muted ? Red : Palette.Hex(p.Color)); arc.StrokeDashArray = new DoubleCollection { v * 32.99, 100 }; // three quarters of the circle
         arc.Visibility = v > 0 ? Visibility.Visible : Visibility.Hidden;
-        F<TextBlock>("KnobValue").Text = frame ? "Snímky" : c == null ? "?" : c.Muted ? "Ticho" : Math.Round(c.Volume * 100) + " %"; F<TextBlock>("KnobValue").FontSize = frame ? 15 : 20;
-        F<TextBlock>("KnobLabel").Text = "Kolečko" + (frame ? "" : ": " + ChannelName());
+        F<TextBlock>("KnobValue").Text = !loud ? WheelName(p) : c == null ? "?" : c.Muted ? "Ticho" : Math.Round(c.Volume * 100) + " %"; F<TextBlock>("KnobValue").FontSize = loud ? 20 : 15;
+        F<TextBlock>("KnobLabel").Text = "Kolečko" + (loud ? ": " + ChannelName() : "");
         if (sheet.Visible) sheet.Fill(Sheet());
         drawing = false;
     }
@@ -698,17 +713,18 @@ public class Deck
         var i = Drop.IconOf(target); if (i == null) return Icon(Letter(name), size);
         var p = new Image { Source = i, Width = size + 4, Height = size + 4, HorizontalAlignment = HorizontalAlignment.Left }; RenderOptions.SetBitmapScalingMode(p, BitmapScalingMode.HighQuality); return p;
     }
-    Button RowButton(FrameworkElement icon, string title, string sub, string end)
+    Button RowButton(FrameworkElement icon, string title, string sub, string end) { var b = new Button { Style = (Style)w.FindResource("Row"), Content = Line(icon, title, sub, end) }; AutomationProperties.SetName(b, title); return b; }
+    static DockPanel Line(FrameworkElement icon, string title, string sub, string end)
     {
         var d = new DockPanel(); d.Children.Add(RowIcon(icon));
         if (end != null) { var e = Icon(end, 12); DockPanel.SetDock(e, Dock.Right); d.Children.Add(e); }
         var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; t.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis });
         if (!string.IsNullOrEmpty(sub)) t.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Paint(Quiet), TextTrimming = TextTrimming.CharacterEllipsis });
-        d.Children.Add(t); var b = new Button { Style = (Style)w.FindResource("Row"), Content = d }; AutomationProperties.SetName(b, title); return b;
+        d.Children.Add(t); return d;
     }
     static string IconOf(Btn k, bool red)
     {
-        switch (k.Type) { case "none": return "\uE710"; case "mic": return red ? "\uEC54" : "\uE720"; case "dir": return "\uE8B7"; case "web": return "\uE774"; case "prof": return "\uE8AB"; case "knob": return "\uE767"; case "sheet": return "\uE897"; case "snd": return "\uE8D6"; case "rec": return "\uE7C8"; case "scene": return "\uE8A9"; case "run": return k.Name.Trim() == "" ? "\uE768" : Letter(k.Name); default: return "\uE765"; }
+        switch (k.Type) { case "none": return "\uE710"; case "mic": return red ? "\uEC54" : "\uE720"; case "dir": return "\uE8B7"; case "web": return "\uE774"; case "prof": return "\uE8AB"; case "knob": return "\uE767"; case "vol": return k.Target == "mute" ? "\uE74F" : "\uE767"; case "sheet": return "\uE897"; case "snd": return "\uE8D6"; case "rec": return "\uE7C8"; case "scene": return "\uE8A9"; case "run": return k.Name.Trim() == "" ? "\uE768" : Letter(k.Name); default: return "\uE765"; }
     }
     // one character from the Windows icon font, or a letter badge for programs
     public static FrameworkElement Icon(string g, double size)

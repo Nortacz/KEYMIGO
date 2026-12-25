@@ -22,7 +22,7 @@ by **Jakub Linart**
 - **Profily.** Jedním tlačítkem přepneš celou sadu a s ní i barvy.
 - **Světla.** Každé tlačítko má vlastní barvu a umí ji po zmáčknutí změnit. Jas světel si nastavíš posuvníkem.
 - **Mikrofon.** Zapíná se a vypíná jedním tlačítkem. Když je vypnutý, svítí červeně.
-- **Kolečko.** Mění hlasitost MASTER v SteelSeries Sonar, nebo jen hry, Discordu či hudby. Při střihu umí posouvat video po snímcích.
+- **Kolečko.** Mění hlasitost MASTER v SteelSeries Sonar, nebo jen hry, Discordu či hudby. V každém profilu mu můžeš dát jiné příkazy: na otočení doleva, doprava a na zmáčknutí.
 - **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, bučení, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
 - **OBS Studio.** Spustí a zastaví nahrávání a přepíná scény. Tlačítko svítí červeně, jen když se opravdu nahrává.
 - **Tahák.** Na obrazovce ukáže, co které tlačítko dělá.

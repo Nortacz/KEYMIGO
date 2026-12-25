@@ -24,7 +24,7 @@ The app itself is in Czech.
 - **Profiles.** One key switches the whole set, colours included.
 - **Lights.** Every key has its own colour and can change it when pressed. A slider sets how bright the lights are.
 - **Microphone.** One key turns it on and off. When it is off, the key is red.
-- **Knob.** Changes the MASTER volume in SteelSeries Sonar, or only the game, Discord or music. For video editing it can step frame by frame.
+- **Knob.** Changes the MASTER volume in SteelSeries Sonar, or only the game, Discord or music. In every profile you can give it other commands: one for turning left, one for turning right and one for pressing it.
 - **Sounds.** Laughter, applause, badumtsss, drum roll, booing, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
 - **OBS Studio.** Starts and stops recording and switches scenes. The key turns red only when OBS is really recording.
 - **Cheat sheet.** Shows on screen what each key does.

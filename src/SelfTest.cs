@@ -30,6 +30,10 @@ public static class SelfTest
         Is(Settings.Parse("{\"Profiles\":[{\"Color\":16777471,\"Keys\":[{\"Color\":33554432}]}]}").Current.Lights(k => false)[0] == 0x0000FF, "an own colour is kept, a broken one is dropped");
         Is(Settings.Parse("{\"Logo\":9,\"Profiles\":[{}]}").Logo == 2 && Settings.Parse("{\"Logo\":3,\"Profiles\":[{}]}").Logo == 3, "a chosen logo is kept, an unknown one is dropped");
         Is(Pad.StillOurs(0, new byte[] { 1, 0, 12 }) && Pad.StillOurs(5, new byte[] { 1, 0, 6 }) && !Pad.StillOurs(0, new byte[] { 1, 0, 6 }), "the pad's true state is not replaced by ours");
+        Func<string, Settings> read = one => Settings.Parse("{\"Profiles\":[" + one + "]}"); Func<Settings, string> wheel = x => string.Join("|", x.Current.Keys.Skip(6).Select(k => k.Type + " " + k.Target));
+        Is(wheel(read("{\"Knob\":\"frame\",\"Keys\":[{}]}")) == "keys →|keys ←|keys Mezerník" && wheel(read("{\"Knob\":\"vol\"}")) == "vol up|vol down|vol mute" && read("{}").Current.Turns(false), "in older settings the knob keeps doing what it did");
+        var mine = read("{\"Knob\":\"frame\"}"); mine.Current.Keys[Profile.Up] = new Btn { Type = "keys", Target = "Ctrl + Z" }; mine.Current.Keys[Profile.Push] = new Btn(); mine = Settings.Parse(mine.Json());
+        Is(wheel(mine) == "keys Ctrl + Z|keys ←|none " && !mine.Current.Turns(true) && !mine.Current.ByVolume() && mine.Current.Lights(k => false).Length == 6, "own commands on the knob are kept and it has no light");
         Is(Setup.VersionOf(System.Reflection.Assembly.GetExecutingAssembly().Location) == Setup.Mine && Setup.VersionOf(@"C:\Windows\explorer.exe") == null && !Setup.IsInstaller, "the version is readable from the file, other programs are refused");
         Is(Palette.Dim(0xFF5000, 100) == 0xFF5000 && Palette.Dim(0xFFFFFF, 50) == 0x373737 && Palette.Dim(0x00FF00, 20) == 0x000700, "brightness of the whole pad");
         Is(Pad.KeyFrame(7, 0x6B).SequenceEqual(new byte[] { 16, 7, 28, 0, 0, 0, 0, 32, 0, 0x6B, 0 }), "key frame");
