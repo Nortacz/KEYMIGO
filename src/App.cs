@@ -24,7 +24,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.8.2.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.8.3.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
@@ -77,7 +77,7 @@ public class Deck
         pad.Start(); sonar.Start(); obs.Start();
     }
 
-    public void Open() { Newer(false); games = Games.Installed(); w.Show(); if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); }
+    public void Open() { Newer(false); Look(false); games = Games.Installed(); w.Show(); if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); }
 
     // ---- data ----
     static Settings FirstRun(List<AppEntry> installed)
@@ -633,15 +633,34 @@ public class Deck
 
     void Newer(bool clicked)
     {
-        string file = Setup.Source; Version there = Setup.VersionOf(file); bool newer = there != null && there > Setup.Mine; var b = F<Button>("Version"); bool offered = ("" + b.Content).StartsWith("Aktualizovat");
+        string file = Setup.Source; Version here = Setup.VersionOf(file), there = github != null && (here == null || github > here) ? github : here; bool newer = there != null && there > Setup.Mine; var b = F<Button>("Version"); bool offered = ("" + b.Content).StartsWith("Aktualizovat");
         b.Content = newer ? "Aktualizovat na " + there.ToString(3) : "Verze " + Setup.Mine.ToString(3); b.BorderBrush = Paint(newer ? Palette.Hex(0) : "#303745");
         drawing = true; F<CheckBox>("Startup").IsChecked = Setup.StartsWithWindows; drawing = false; // Windows can switch it too
-        if (!clicked) return;
-        if (there == null) Say("Instalačku teď nevidím: " + file, true);
-        else if (!newer) Say("Máš nejnovější verzi " + Setup.Mine.ToString(3) + ".");
-        else if (!offered) Say("Je tu nová verze " + there.ToString(3) + ". Klikni na Aktualizovat, tlačítka ti zůstanou.");
-        else try { SaveNow(); Process.Start(file, "--update"); Say("Aktualizuju, KEYMIGO se za chvilku samo zapne."); } catch (Exception e) { Say("Aktualizace se nespustila: " + e.Message, true); }
+        if (!clicked || fetching) return;
+        if (!newer) { Say("Dívám se na GitHub, jestli není nová verze."); Look(true); }
+        else if (!offered) Say(Offer(there));
+        else if (there == here) Upgrade(file);
+        else
+        {
+            fetching = true; Say("Stahuju KEYMIGO " + there.ToString(3) + " z GitHubu.");
+            Aside(() => file = Setup.Fetch(there), bad => { fetching = false; if (bad == null) Upgrade(file); else Say("Stažení se nepovedlo: " + bad, true); });
+        }
     }
+    static string Offer(Version v) { return "Je tu nová verze " + v.ToString(3) + ". Klikni na Aktualizovat, tlačítka ti zůstanou."; }
+    void Upgrade(string file) { try { SaveNow(); Process.Start(file, "--update"); Say("Aktualizuju, KEYMIGO se za chvilku samo zapne."); } catch (Exception e) { Say("Aktualizace se nespustila: " + e.Message, true); } }
+
+    // what is newest on GitHub; without a click it stays quiet, also when the computer is offline
+    Version github; bool fetching;
+    void Look(bool clicked)
+    {
+        if (fetching) return;
+        Aside(() => github = Setup.OnGitHub() ?? github, bad => {
+            Newer(false); if (!clicked) return;
+            if (github != null && github > Setup.Mine) Say(Offer(github)); else if (bad != null) Say("GitHub teď neodpovídá. Zkontroluj internet a zkus to znovu.", true); else Say("Máš nejnovější verzi " + Setup.Mine.ToString(3) + ".");
+        });
+    }
+    // slow work outside the window, then the rest back in it; null = it went well
+    void Aside(Action work, Action<string> then) { ThreadPool.QueueUserWorkItem(delegate { string bad = null; try { work(); } catch (Exception e) { bad = e.Message; } w.Dispatcher.BeginInvoke(new Action(() => then(bad))); }); }
 
     void Links()
     {

@@ -44,7 +44,7 @@ by **Jakub Linart**
 2. Program nemá placený podpis, takže Windows nejspíš ukážou modré okno „Systém Windows ochránil váš počítač“. Klikni na **Další informace** a **Přesto spustit**.
 3. KEYMIGO se nainstaluje do Program Files a Windows se zeptá na povolení. Když nejsi správce počítače, vyber jinou složku, třeba v dokumentech.
 
-Na novou verzi přejdeš tak, že stáhneš novou instalačku a spustíš ji. Tlačítka a barvy zůstanou.
+Když vyjde nová verze, ukáže KEYMIGO vlevo dole tlačítko **Aktualizovat**. Klikni na něj, verze se stáhne odsud a nainstaluje. Tlačítka a barvy zůstanou. Verze do 1.8.2 to ještě neumí, u nich stáhni novou instalačku a spusť ji.
 
 ## Zvuky do Discordu a OBS
 
@@ -58,7 +58,7 @@ V OBS otevři **Nástroje → Nastavení WebSocket serveru** a zaškrtni **Povol
 
 - Pad má vlastní paměť na profily. KEYMIGO používá jen poslední, šestý, a prvních pět nechá být.
 - Když aplikaci ukončíš, vrátí padu původní světla i profil.
-- Na internet se nepřipojuje a nic neodesílá. Mluví jen se Sonarem a OBS přímo v počítači.
+- Když otevřeš jeho okno, zeptá se GitHubu, jestli je novější verze. Jinak se na internet nepřipojuje a nic o tobě nikam neposílá. Mluví jen se Sonarem a OBS přímo v počítači.
 - Nastavení leží v souboru `nastaveni.json` ve složce `%LOCALAPPDATA%\KEYMIGO`, nebo vedle aplikace, když ji nainstaluješ mimo Program Files. Odinstalace ho tam nechá.
 
 ## Co ještě není vyzkoušené

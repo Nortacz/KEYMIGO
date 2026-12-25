@@ -46,7 +46,7 @@ The app itself is in Czech.
 2. The program has no paid signature, so Windows will probably show a blue "Windows protected your PC" window. Click **More info** and **Run anyway**.
 3. KEYMIGO installs into Program Files and Windows asks for permission. If you are not an administrator, choose another folder, for example in your documents.
 
-To update, download the new installer and run it. Your keys and colours stay.
+When a new version is out, KEYMIGO shows an **Aktualizovat** button at the bottom left. Click it and it downloads the version from here and installs it. Your keys and colours stay. Versions up to 1.8.2 cannot do this yet: download the new installer and run it.
 
 ## Sounds in Discord and OBS
 
@@ -60,7 +60,7 @@ In OBS open **Tools → WebSocket Server Settings** and tick **Enable WebSocket 
 
 - The pad has its own memory for profiles. KEYMIGO uses only the last one, the sixth, and leaves the first five alone.
 - When you quit the app, it gives the pad its original lights and profile back.
-- It does not connect to the internet and sends nothing out. It talks only to Sonar and OBS on the same computer.
+- When you open its window, it asks GitHub whether there is a newer version. Otherwise it does not connect to the internet, and it sends nothing about you anywhere. It talks only to Sonar and OBS on the same computer.
 - Settings are in `nastaveni.json` in `%LOCALAPPDATA%\KEYMIGO`, or next to the app if you installed it outside Program Files. Uninstalling leaves the file there.
 
 ## Not tried yet

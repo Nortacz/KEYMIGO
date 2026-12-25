@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
@@ -51,6 +52,30 @@ public static class Setup
         if (!File.Exists(exe)) return null;
         var i = FileVersionInfo.GetVersionInfo(exe); return i.ProductName == "KEYMIGO" ? new Version(i.FileMajorPart, i.FileMinorPart, i.FileBuildPart, i.FilePrivatePart) : null;
     }
+
+    // GitHub has them too; its address "latest" leads to the newest release, which has the version at the end
+    const string Releases = "https://github.com/Nortacz/KEYMIGO/releases";
+    static readonly string Fetched = Path.Combine(Path.GetTempPath(), @"KEYMIGO-aktualizace\KEYMIGO-Setup.exe");
+    static HttpWebRequest Ask(string url)
+    {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; // GitHub takes nothing older
+        var q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "KEYMIGO"; q.Timeout = q.ReadWriteTimeout = 15000; return q;
+    }
+    // null = the address does not end with a version
+    public static Version Tag(string url) { Version v; string start = Releases + "/tag/v"; return url != null && url.StartsWith(start) && Version.TryParse(url.Substring(start.Length) + ".0", out v) ? v : null; }
+    public static Version OnGitHub()
+    {
+        try { Directory.Delete(Path.GetDirectoryName(Fetched), true); } catch (Exception) { } // left by the last update
+        var q = Ask(Releases + "/latest"); q.Method = "HEAD"; q.AllowAutoRedirect = false; using (var a = q.GetResponse()) return Tag(a.Headers["Location"]);
+    }
+    // it will be run, so only a whole KEYMIGO of just this version is accepted
+    public static string Fetch(Version v)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Fetched)); long whole;
+        using (var a = Ask(Releases + "/download/v" + v.ToString(3) + "/KEYMIGO-Setup.exe").GetResponse()) using (var from = a.GetResponseStream()) using (var to = File.Create(Fetched)) { whole = a.ContentLength; from.CopyTo(to); }
+        if (new FileInfo(Fetched).Length != whole || VersionOf(Fetched) != v) { File.Delete(Fetched); throw new IOException("soubor z GitHubu není celý, zkus to znovu."); }
+        return Fetched;
+    }
     public static int Update()
     {
         try { Install(Installed ?? Default, StartsWithWindows, File.Exists(Desktop)); Start("--updated"); return 0; }
@@ -84,7 +109,7 @@ public static class Setup
         using (var k = Registry.CurrentUser.CreateSubKey(Uninstaller))
         {
             k.SetValue("DisplayName", "KEYMIGO"); k.SetValue("DisplayVersion", Mine.ToString(3)); k.SetValue("Publisher", "Jakub Linart"); k.SetValue("DisplayIcon", exe);
-            k.SetValue("InstallLocation", dir); k.SetValue("InstallSource", from); k.SetValue("UninstallString", "\"" + exe + "\" --uninstall");
+            k.SetValue("InstallLocation", dir); k.SetValue("InstallSource", Same(from, Path.GetDirectoryName(Fetched)) ? Saved(Uninstaller, "InstallSource") ?? from : from); k.SetValue("UninstallString", "\"" + exe + "\" --uninstall");
             k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", (int)(new FileInfo(exe).Length / 1024));
         }
     }
