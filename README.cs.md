@@ -14,6 +14,8 @@ by **Jakub Linart**
 
 Česká aplikace pro Windows, která z levného makro padu **HCY-K006** (6 tlačítek a kolečko) udělá pořádný ovládací panel. Příkazy si na tlačítka přetáhneš myší, každé svítí svou barvou a vypnutý mikrofon poznáš podle červené.
 
+[![Přehrát video o KEYMIGO, 48 sekund se zvukem](docs/video.jpg)](video/KEYMIGO-cs.mp4)
+
 ![Hlavní okno, vypnutý mikrofon svítí červeně](docs/hlavni.png)
 
 ## Co umí

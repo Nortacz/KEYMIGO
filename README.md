@@ -16,6 +16,8 @@ A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a kn
 
 The app itself is in Czech.
 
+[![Play the KEYMIGO video, 48 seconds with sound](docs/video.jpg)](video/KEYMIGO-en.mp4)
+
 ![Main window, a muted microphone glows red](docs/hlavni.png)
 
 ## What it does
