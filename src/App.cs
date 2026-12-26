@@ -24,14 +24,15 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.8.3.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.8.4.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
     class Item { public string Title, Sub = "", Icon, Type, Target = "", Name = "", Hint = ""; public int Pressed = -1; public AppEntry Game; }
     class Group { public string Title, Icon; public AppEntry App; public bool Play; public List<Item> Items; }
 
-    static readonly string Red = Palette.Hex(Palette.Red); const string Quiet = "#A3ACBD";
+    static readonly string Red = Palette.Hex(Palette.Red), White = Palette.Hex(Palette.White); // the volume is always white, whatever the profile
+    const string Quiet = "#A3ACBD";
     static readonly string[][] Channels = { new[]{"masters","MASTER"}, new[]{"game","Hra"}, new[]{"chatRender","Discord"}, new[]{"media","Hudba"} };
 
     readonly Window w; readonly Application app; readonly string file;
@@ -295,7 +296,7 @@ public class Deck
         var c = sonar.State == null ? null : sonar.State[aboutMic ? "chatCapture" : channel]; string title = aboutMic ? "Mikrofon" : ChannelName();
         if (c == null) bubble.Show("\uE783", "Sonar neběží", "", -1, Red, left);
         else if (aboutMic) bubble.Show(c.Muted ? "\uEC54" : "\uE720", title, c.Muted ? "vypnutý" : "zapnutý", -1, c.Muted ? Red : Palette.Hex(0), left);
-        else bubble.Show(c.Muted ? "\uE74F" : "\uE767", title, c.Muted ? "ztlumeno" : Math.Round(c.Volume * 100) + " %", c.Volume, c.Muted ? Red : Palette.Hex(s.Current.Color), left);
+        else bubble.Show(c.Muted ? "\uE74F" : "\uE767", title, c.Muted ? "ztlumeno" : Math.Round(c.Volume * 100) + " %", c.Volume, c.Muted ? Red : White, left);
     }
     static readonly int[] Wheel = { Profile.Down, Profile.Push, Profile.Up }; // as they stand in the window, from the left
     static string WheelName(Profile p) { return p.Turns(true) ? "Snímky" : "Vlastní"; }
@@ -312,7 +313,7 @@ public class Deck
         var knob = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         knob.Children.Add(new TextBlock { Text = p.ByVolume() ? ChannelName() : WheelName(p), FontSize = 14, TextAlignment = TextAlignment.Center });
         if (p.ByVolume()) knob.Children.Add(new TextBlock { Text = c == null ? "?" : c.Muted ? "Ticho" : Math.Round(c.Volume * 100) + " %", FontSize = 20, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center });
-        var round = new Border { Width = 124, Height = 124, CornerRadius = new CornerRadius(62), Margin = new Thickness(0, 0, 0, 6), Background = Paint("#1A1F28"), BorderBrush = Paint(c != null && c.Muted ? Red : Palette.Hex(p.Color)), BorderThickness = new Thickness(6), Child = knob };
+        var round = new Border { Width = 124, Height = 124, CornerRadius = new CornerRadius(62), Margin = new Thickness(0, 0, 0, 6), Background = Paint("#1A1F28"), BorderBrush = Paint(c != null && c.Muted ? Red : White), BorderThickness = new Thickness(6), Child = knob };
         var side = new StackPanel { Width = 156, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; side.Children.Add(round);
         if (!p.Turns(false)) foreach (int i in Wheel) side.Children.Add(new TextBlock { Text = (i == Profile.Up ? "Doprava: " : i == Profile.Down ? "Doleva: " : "Stisk: ") + NameOf(p.Keys[i]), FontSize = 13, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         DockPanel.SetDock(side, Dock.Right); all.Children.Add(side);
@@ -615,7 +616,7 @@ public class Deck
 
         bool loud = p.ByVolume(); F<RadioButton>("KnobVol").IsChecked = p.Turns(false); F<RadioButton>("KnobFrame").IsChecked = p.Turns(true);
         var c = state == null ? null : state[channel]; double v = !loud ? 1 : c == null ? 0 : c.Volume; var arc = F<System.Windows.Shapes.Ellipse>("Arc");
-        arc.Stroke = Paint(loud && c != null && c.Muted ? Red : Palette.Hex(p.Color)); arc.StrokeDashArray = new DoubleCollection { v * 32.99, 100 }; // three quarters of the circle
+        arc.Stroke = Paint(loud && c != null && c.Muted ? Red : White); arc.StrokeDashArray = new DoubleCollection { v * 32.99, 100 }; // three quarters of the circle
         arc.Visibility = v > 0 ? Visibility.Visible : Visibility.Hidden;
         F<TextBlock>("KnobValue").Text = !loud ? WheelName(p) : c == null ? "?" : c.Muted ? "Ticho" : Math.Round(c.Volume * 100) + " %"; F<TextBlock>("KnobValue").FontSize = loud ? 20 : 15;
         F<TextBlock>("KnobLabel").Text = "Kolečko" + (loud ? ": " + ChannelName() : "");
