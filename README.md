@@ -14,7 +14,7 @@ by **Jakub Linart**
 
 A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a knob) into a proper control deck. Drag commands onto the keys, give each one its own colour, and see at a glance that your microphone is off, because its key turns red.
 
-The app itself is in Czech.
+**KEYMIGO is in Czech by default**, so you will see Czech inside the program in the video and pictures below too. There is no other language for now.
 
 [![Play the KEYMIGO video, 48 seconds with sound](docs/video-en.gif)](video/KEYMIGO-en.mp4)
 
