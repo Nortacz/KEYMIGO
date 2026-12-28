@@ -24,11 +24,11 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.8.4.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.9.0.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
-    class Item { public string Title, Sub = "", Icon, Type, Target = "", Name = "", Hint = ""; public int Pressed = -1; public AppEntry Game; }
+    class Item { public string Title, Sub = "", Icon, Type, Target = "", Name = "", Hint = ""; public int Color = -1, Pressed = -1; public AppEntry Game; }
     class Group { public string Title, Icon; public AppEntry App; public bool Play; public List<Item> Items; }
 
     static readonly string Red = Palette.Hex(Palette.Red), White = Palette.Hex(Palette.White); // the volume is always white, whatever the profile
@@ -171,6 +171,7 @@ public class Deck
             case "mic": return "Mikrofon";
             case "sheet": return "Tahák";
             case "rec": return "Nahrávat";
+            case "pre": case "cam": { var now = obs.State; return (now == null ? null : now.Camera(t)) ?? "Kamera " + t; }
                 case "vol": return t == "mute" ? "Ztlumit" : t == "up" ? "Hlasitost +" : "Hlasitost −";
             case "snd": return t == "" ? "Přehrát zvuk" : Path.GetFileNameWithoutExtension(t);
             case "prof": return "Na " + (ProfileName(t) ?? "smazaný profil");
@@ -203,6 +204,8 @@ public class Deck
             if (a.Name.StartsWith("OBS Studio"))
             {
                 items.Add(new Item { Title = "Nahrávat: začít a skončit", Sub = "Červená svítí, když se opravdu nahrává", Icon = "\uE7C8", Type = "rec", Pressed = Palette.Red, Hint = obs.Allowed ? "" : AllowObs });
+                Func<string, string, string, int, IEnumerable<Item>> row = (type, title, sub, lit) => Enumerable.Range(1, 3).Select(n => new Item { Title = title + n, Sub = sub, Icon = "\uE714", Type = type, Target = n.ToString(), Color = Palette.Off, Pressed = lit, Hint = obs.Allowed ? "" : AllowObs });
+                items.AddRange(row("pre", "Předstřih: kamera ", "Zelená svítí v předstřihu", 0).Concat(row("cam", "Střih: kamera ", "Červená svítí ve vysílání", Palette.Red)));
                 var now = obs.State; if (now != null) items.AddRange(now.Scenes.Select(n => new Item { Title = "Scéna: " + n, Icon = "\uE8A9", Type = "scene", Target = n }));
             }
             items.Add(new Item { Title = "Nový příkaz", Sub = "Vlastní zkratka pro tenhle program", Icon = "\uE710", Type = "keys" });
@@ -216,14 +219,14 @@ public class Deck
     static string Letter(string n) { return n.Trim().Substring(0, 1).ToUpper(); }
 
     // ---- what the keys do ----
-    // While this window is in front, the first press picks the key for editing and the second one runs it. The microphone never waits.
+    // While this window is in front, the first press picks the key for editing and the second one runs it. The microphone and cameras never wait.
     void FromPad(int i)
     {
-        bool mic = s.Current.Keys[i].Type == "mic", picked = i == sel;
+        bool live = s.Current.Keys[i].Type == "mic" || Camera(s.Current.Keys[i]), picked = i == sel;
         if (menu != null) menu.IsOpen = false;
         if (w.IsActive && !picked) Select(i);
         if (w.IsActive && Key().Type == "none") Menu(i);
-        else if (w.IsActive && !picked && !mic) Say("Upravuješ tlačítko " + (i + 1) + ". Zmáčkni ho znovu a spustí se.");
+        else if (w.IsActive && !picked && !live) Say("Upravuješ tlačítko " + (i + 1) + ". Zmáčkni ho znovu a spustí se.");
         else Press(i, w.IsActive);
     }
 
@@ -251,9 +254,9 @@ public class Deck
                     else if (fromWindow && !t.StartsWith("Media")) Say("Zkratka " + t + " jde do programu, který je zrovna vpředu. Vyzkoušej ji přímo tlačítkem na klávesnici.");
                     else Combo.Send(t, i == Profile.Up || i == Profile.Down ? 0 : 50); break; // turning sends many, waiting would make it lag
                 case "snd": if (File.Exists(t)) sounds.Play(t); else Say(t == "" ? "Tlačítku chybí zvuk. Vyber ho dole." : "Zvuk neexistuje: " + t, true); break;
-                case "rec": case "scene":
+                case "rec": case "scene": case "pre": case "cam":
                     if (obs.State == null) Trouble(obs.Status == Obs.Off ? "OBS neběží" : "OBS", obs.Status == Obs.Off ? "Zapni OBS a zmáčkni to znovu." : obs.Status == Obs.Closed ? AllowObs : "KEYMIGO se k OBS nemůže připojit.");
-                    else if (k.Type == "rec") obs.Record(); else obs.Show(t); break;
+                    else if (k.Type == "rec") obs.Record(); else if (k.Type == "scene") obs.Show(t); else { var on = obs.State; string at = on == null ? null : on.Camera(t); if (at == null) Trouble("Kamera " + t, "V OBS na ni chybí scéna."); else if (k.Type == "cam") obs.Cut(at); else obs.Prepare(at); } break;
                 case "dir": if (!Directory.Exists(t)) Say(t == "" ? "Tlačítku chybí složka. Vyber ji dole." : "Složka neexistuje: " + t, true); else Run(t); break;
                 case "web": Uri u; if (!Uri.TryCreate(t.Contains("://") ? t : "https://" + t, UriKind.Absolute, out u) || (u.Scheme != "http" && u.Scheme != "https")) Say("Adresa webu není správně: " + t, true); else Run(u.AbsoluteUri); break;
                 case "run": if (t.StartsWith(@"shell:AppsFolder\")) Process.Start("explorer.exe", "\"" + t + "\""); else Run(t); Say("Spouštím " + NameOf(k) + "."); break;
@@ -265,13 +268,15 @@ public class Deck
     const string AllowObs = "Jednou v OBS zapni: Nástroje, Nastavení WebSocket serveru, Povolit WebSocketový server.";
     // over a game the window is hidden, so the bubble tells it too
     void Trouble(string title, string why) { Say(why); if (!w.IsActive) bubble.Show("\uE783", title, "", -1, Red, TimeSpan.FromSeconds(1.8)); }
-    static bool Tracked(Btn k) { return new[] { "mic", "knob", "snd", "rec", "scene" }.Contains(k.Type); } // their real state is known, so nothing is guessed from presses
+    static bool Camera(Btn k) { return k.Type == "pre" || k.Type == "cam"; }
+    static bool Tracked(Btn k) { return Camera(k) || new[] { "mic", "knob", "snd", "rec", "scene" }.Contains(k.Type); } // their real state is known, so nothing is guessed from presses
     bool? IsOn(Btn k)
     {
         if (k == shown) return shownOn;
         if (k.Type == "knob") return channel == k.Target;
         if (k.Type == "snd") return k.Target != "" && sounds.Playing == k.Target.Trim();
-        var now = obs.State; if (k.Type == "rec" || k.Type == "scene") return now != null ? k.Type == "rec" ? now.Recording : now.Scene == k.Target.Trim() : obs.Status == Obs.Off ? false : (bool?)null;
+        var now = obs.State; if (Camera(k)) return now == null ? (bool?)null : now.Lit(k);
+        if (k.Type == "rec" || k.Type == "scene") return now != null ? k.Type == "rec" ? now.Recording : now.Scene == k.Target.Trim() : obs.Status == Obs.Off ? false : (bool?)null;
         if (k.Type != "mic") return lit.Contains(k);
         return Muted;
     }
@@ -388,6 +393,13 @@ public class Deck
             var t = F<Slider>(n); t.ValueChanged += delegate { if (filling) return; Shades(); mixing.Start(); };
             Draggable(t);
         }
+        foreach (var x in Pad.Effects)
+        {
+            var e = x; var b = new RadioButton { Style = (Style)w.FindResource("Pill"), GroupName = "fx", Content = e.Value, Tag = e.Key, Margin = new Thickness(0, 0, 8, 8) };
+            Chosen(b, () => { s.Current.Effect = e.Key; Save(); Select(sel); Say(e.Key == 0 ? "V tomhle profilu svítí barvy tlačítek." : e.Value + ". Barvy tlačítek teď v tomhle profilu neuvidíš, ani červený mikrofon."); }); F<WrapPanel>("EffectList").Children.Add(b);
+        }
+        On("Effect", () => { var p = F<System.Windows.Controls.Primitives.Popup>("EffectPick"); p.PlacementTarget = F<Button>("Effect"); p.IsOpen = true; Say("Klikej a koukej na klávesnici, světla se mění rovnou."); });
+        F<Slider>("EffectSpeed").ValueChanged += (o, e) => { if (drawing) return; s.Current.Speed = (int)e.NewValue; Changed(); }; Draggable(F<Slider>("EffectSpeed"));
         mixing.Tick += delegate { Mix(); Draw(); };
         var picker = F<System.Windows.Controls.Primitives.Popup>("Picker");
         picker.Closed += delegate { if (mixing.IsEnabled) Mix(); shown = null; Changed(); };
@@ -517,7 +529,7 @@ public class Deck
 
     void Put(Item i)
     {
-        var k = Key(); lit.Remove(k); if (i.Type == "mic" || k.Type == "rec") k.Pressed = -1; if (i.Pressed >= 0) { k.Pressed = i.Pressed; k.Blink = false; } k.Type = i.Type; k.Target = i.Target; k.Name = i.Name; Save(); Select(sel);
+        var k = Key(); lit.Remove(k); if (Camera(k)) k.Color = -1; if (i.Type == "mic" || k.Type == "rec" || Camera(k)) k.Pressed = -1; if (i.Color >= 0) k.Color = i.Color; if (i.Pressed >= 0) { k.Pressed = i.Pressed; k.Blink = false; } k.Type = i.Type; k.Target = i.Target; k.Name = i.Name; Save(); Select(sel);
         Say(Place(sel) + ": vloženo. " + i.Hint);
         if (i.Target == "" && F<StackPanel>("TargetWrap").IsVisible) { F<TextBox>("Target").Focus(); Say(i.Type == "keys" ? "Teď na velké klávesnici zmáčkni zkratku, která se má uložit." : i.Type == "snd" ? "Vyber dole zvuk ze souboru." : "Doplň dole, co se má otevřít."); }
     }
@@ -530,8 +542,8 @@ public class Deck
         string label = k.Type == "snd" ? "Který zvuk" : k.Type == "dir" ? "Která složka" : k.Type == "web" ? "Adresa webu" : k.Type == "keys" ? "Které klávesy (klikni a zmáčkni je)" : "Který program";
         F<TextBlock>("TargetLabel").Text = label; AutomationProperties.SetName(F<TextBox>("Target"), label);
         F<TextBox>("Target").IsReadOnly = k.Type == "keys"; F<TextBox>("Target").Text = k.Target; F<TextBox>("KeyName").Text = k.Name; F<TextBox>("ProfileName").Text = s.Current.Name;
-        Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k)); F<FrameworkElement>("Colors").Visibility = i < 6 ? Visibility.Visible : Visibility.Hidden; // the knob has no light
-        F<TextBlock>("PressedLabel").Text = k.Type == "mic" ? "Barva vypnutého mikrofonu" : k.Type == "rec" ? "Barva při nahrávání" : k.Type == "snd" ? "Barva, když zvuk hraje" : "Barva po zmáčknutí"; F<StackPanel>("PressedColors").Children[0].Visibility = k.Type == "mic" ? Visibility.Collapsed : Visibility.Visible;
+        Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k)); F<FrameworkElement>("Colors").Visibility = i < 6 && s.Current.Effect == 0 ? Visibility.Visible : Visibility.Hidden; // the knob has no light, an effect no colours of keys
+        F<TextBlock>("PressedLabel").Text = k.Type == "mic" ? "Barva vypnutého mikrofonu" : k.Type == "rec" ? "Barva při nahrávání" : k.Type == "snd" ? "Barva, když zvuk hraje" : k.Type == "cam" ? "Barva ve vysílání" : k.Type == "pre" ? "Barva v předstřihu" : "Barva po zmáčknutí"; F<StackPanel>("PressedColors").Children[0].Visibility = k.Type == "mic" ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetColumn(F<StackPanel>("NameWrap"), target || k.Type == "prof" ? 2 : 0);
         filling = false; Draw();
     }
@@ -590,7 +602,7 @@ public class Deck
     {
         drawing = true;
         var p = s.Current; var state = sonar.State;
-        asleep = Asleep(); pad.Show(p.Lights(IsOn).Select(led => asleep ? 0 : Palette.Dim(led, s.Bright)).ToArray());
+        asleep = Asleep(); pad.Show(p.Effect > 0 && !asleep ? new[] { p.Effect, (s.Bright + 24) / 25, p.Speed } : p.Lights(IsOn).Select(led => asleep ? 0 : Palette.Dim(led, s.Bright)).ToArray());
         F<Slider>("Bright").Value = s.Bright; F<TextBlock>("BrightLabel").Text = "Jas světel: " + s.Bright + " %"; F<CheckBox>("Nap").IsChecked = s.Nap; F<CheckBox>("KnobReversed").IsChecked = s.KnobReversed;
 
         var tabs = F<WrapPanel>("Tabs"); bool focus = tabs.IsKeyboardFocusWithin; tabs.Children.Clear();
@@ -599,7 +611,7 @@ public class Deck
 
         for (int i = 0; i < 9; i++)
         {
-            var k = p.Keys[i]; string color = i < 6 ? Palette.Hex(p.Shade(k, IsOn(k))) : "#6B7486", name = Label(k);
+            var k = p.Keys[i]; string color = i < 6 ? Palette.Hex(p.Effect > 0 ? Palette.All[i] : p.Shade(k, IsOn(k))) : "#6B7486", name = Label(k);
             keys[i].BorderBrush = Paint(color); keys[i].Background = Paint(color, 0.22); keys[i].Tag = i == sel ? Brushes.White : Brushes.Transparent; keys[i].Opacity = k.Type == "none" ? 0.6 : 1;
             crosses[i].Visibility = k.Type == "none" ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(crosses[i], "Vymazat " + Place(i).ToLower() + ": " + name);
             keys[i].Content = i < 6 ? Face(i) : Line(Sign(k, 18), name, Place(i), null); AutomationProperties.SetName(keys[i], Place(i) + ": " + name);
@@ -612,6 +624,8 @@ public class Deck
         int after = Key().Type == "mic" && Key().Pressed < 0 ? Palette.Red : Key().Pressed; Mark("PressedColors", after);
         F<CheckBox>("Blink").IsChecked = Key().Blink; F<CheckBox>("Blink").IsEnabled = after >= 0;
         Mark("ProfileColors", p.Color);
+        F<Button>("Effect").Content = Pad.Effects[p.Effect]; foreach (RadioButton b in F<WrapPanel>("EffectList").Children) b.IsChecked = (int)b.Tag == p.Effect;
+        F<Slider>("EffectSpeed").Value = p.Speed; F<Slider>("EffectSpeed").IsEnabled = p.Effect > 0;
         F<Button>("DeleteProfile").IsEnabled = s.Profiles.Count > 1;
 
         bool loud = p.ByVolume(); F<RadioButton>("KnobVol").IsChecked = p.Turns(false); F<RadioButton>("KnobFrame").IsChecked = p.Turns(true);
@@ -671,7 +685,7 @@ public class Deck
             all.Add(new Run(name + ": " + status) { Foreground = Paint(ok || status == "hledám" ? Quiet : "#FF8B96") });
         };
         line("KEYMIGO", pad.Status, pad.Connected); all.Add(new LineBreak()); line("Sonar", sonar.Status, sonar.State != null);
-        if (obs.Status != Obs.Off && s.Profiles.Any(p => p.Keys.Any(k => k.Type == "rec" || k.Type == "scene"))) { all.Add(new LineBreak()); line("OBS", obs.Status, obs.State != null); }
+        if (obs.Status != Obs.Off && s.Profiles.Any(p => p.Keys.Any(k => k.Type == "rec" || k.Type == "scene" || Camera(k)))) { all.Add(new LineBreak()); line("OBS", obs.Status, obs.State != null); }
     }
 
     void Library()
@@ -745,7 +759,7 @@ public class Deck
     }
     static string IconOf(Btn k, bool red)
     {
-        switch (k.Type) { case "none": return "\uE710"; case "mic": return red ? "\uEC54" : "\uE720"; case "dir": return "\uE8B7"; case "web": return "\uE774"; case "prof": return "\uE8AB"; case "knob": return "\uE767"; case "vol": return k.Target == "mute" ? "\uE74F" : "\uE767"; case "sheet": return "\uE897"; case "snd": return "\uE8D6"; case "rec": return "\uE7C8"; case "scene": return "\uE8A9"; case "run": return k.Name.Trim() == "" ? "\uE768" : Letter(k.Name); default: return "\uE765"; }
+        switch (k.Type) { case "none": return "\uE710"; case "mic": return red ? "\uEC54" : "\uE720"; case "dir": return "\uE8B7"; case "web": return "\uE774"; case "prof": return "\uE8AB"; case "knob": return "\uE767"; case "vol": return k.Target == "mute" ? "\uE74F" : "\uE767"; case "sheet": return "\uE897"; case "snd": return "\uE8D6"; case "rec": return "\uE7C8"; case "scene": return "\uE8A9"; case "pre": case "cam": return "\uE714"; case "run": return k.Name.Trim() == "" ? "\uE768" : Letter(k.Name); default: return "\uE765"; }
     }
     // one character from the Windows icon font, or a letter badge for programs
     public static FrameworkElement Icon(string g, double size)

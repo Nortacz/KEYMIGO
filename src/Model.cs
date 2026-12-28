@@ -9,7 +9,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Input;
 
-// Type: none, run (program), dir (folder), web, keys (shortcut), prof (profile id), mic, knob (Sonar channel), vol (up, down or mute, for the knob), sheet, snd (sound file), rec (OBS recording), scene (OBS scene)
+// Type: none, run (program), dir (folder), web, keys (shortcut), prof (profile id), mic, knob (Sonar channel), vol (up, down or mute, for the knob), sheet, snd (sound file), rec (OBS recording), scene (OBS scene), pre and cam (number of a camera in OBS to put into preview, to cut to)
 public class Btn { public string Type = "none"; public string Target = ""; public string Name = ""; public int Color = -1;
     // colour after a press, -1 = no change (red for the microphone); Blink = only for a moment, otherwise until the next press
     public int Pressed = -1; public bool Blink; }
@@ -17,6 +17,7 @@ public class Btn { public string Type = "none"; public string Target = ""; publi
 public class Profile
 {
     public string Id = Guid.NewGuid().ToString("N"); public string Name = ""; public int Color; public string Knob = "vol"; // Knob is read only from settings older than 1.8
+    public int Effect, Speed = 3; // the pad's own light effect (its number in Pad.Effects) instead of the colours of the keys, 0 = none
     public const int Up = 6, Down = 7, Push = 8; public List<Btn> Keys = new List<Btn>(); // six keys, then the knob: turned right, turned left, pressed
 
     // the two ready-made ways for the knob: volume, or frame by frame
@@ -42,6 +43,7 @@ public class AppEntry { public string Name; public string Target; }
 public static class Palette
 {
     public const int Blue = 1, White = 4, Off = 5, Red = 6; // red is offered only as the colour after a press
+    public static readonly int[] All = { Red, 3, 0, Blue, 2, White }; // how a light effect looks on the screen
     public static readonly string[] Names = { "Zelená", "Modrá", "Fialová", "Oranžová", "Bílá", "Zhasnuto", "Červená" };
     static readonly string[] Screen = { "#3DEB7C", "#3F7BFF", "#B06BFF", "#FFA033", "#C9D0DC", "#303745", "#FF4655" };
     static readonly int[] Led = { 0x00FF00, 0x0000FF, 0x8000FF, 0xFF5000, 0xFFFFFF, 0x000000, 0xFF0000 };
@@ -124,6 +126,7 @@ public class Settings
         {
             p.Id = p.Id ?? Guid.NewGuid().ToString("N"); p.Name = p.Name ?? "";
             if (!Palette.Valid(p.Color)) p.Color = Palette.White;
+            if (!Pad.Effects.ContainsKey(p.Effect)) p.Effect = 0; p.Speed = Math.Max(0, Math.Min(4, p.Speed));
             var all = (p.Keys ?? new List<Btn>()).Select(k => k ?? new Btn()).ToList();
             p.Keys = all.Concat(Enumerable.Range(0, 6).Select(_ => new Btn())).Take(6).Concat(all.Count < 9 ? Profile.Wheel(p.Knob == "frame") : all.Skip(6).Take(3)).ToList();
             foreach (var k in p.Keys)

@@ -25,14 +25,18 @@ A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a kn
 - **Commands on keys.** Start a program, a game, a folder or a website, or send any keyboard shortcut. Drag them from the list, or drop a file from your desktop onto a key.
 - **Profiles.** One key switches the whole set, colours included.
 - **Lights.** Every key has its own colour and can change it when pressed. A slider sets how bright the lights are.
+- **Light effects.** Instead of the colours of the keys, a profile can play one of ten effects across the whole pad: a wave, a rainbow, stars, rain, a meteor and more. You choose the effect and its speed.
 - **Microphone.** One key turns it on and off. When it is off, the key is red.
 - **Knob.** Changes the MASTER volume in SteelSeries Sonar, or only the game, Discord or music. In every profile you can give it other commands: one for turning left, one for turning right and one for pressing it.
 - **Sounds.** Laughter, applause, badumtsss, drum roll, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
 - **OBS Studio.** Starts and stops recording and switches scenes. The key turns red only when OBS is really recording.
+- **Cameras in OBS.** Keys for a small vision mixer: one press puts a camera in preview (green), another cuts to it at once (red on air). Cameras 1 to 3 are the first three scenes in the OBS list.
 - **Cheat sheet.** Shows on screen what each key does.
 - **Backups.** Settings are backed up automatically and Ctrl + Z takes back the last change.
 
 ![Profile with sounds and OBS recording](docs/zvuky.png)
+
+![A profile with a light effect and the menu of effects](docs/svetla.png)
 
 ![Cheat sheet shown over other windows](docs/tahak.png)
 
@@ -67,7 +71,7 @@ In OBS open **Tools → WebSocket Server Settings** and tick **Enable WebSocket 
 
 ## Not tried yet
 
-OBS control has only been tested against a stand-in program that behaves like OBS, and the sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
+Cutting between two cameras works in the real OBS, the rest of the OBS control has only been tested against a stand-in program that behaves like it. The sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
 
 ## Building from source
 

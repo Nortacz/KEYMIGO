@@ -65,6 +65,13 @@ public static class SelfTest
         Is(Obs.Answer("supersecretpassword", "lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=", "+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=") == "1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=", "OBS gets the right answer to its password question");
         var room = new Settings { Profiles = { new Profile { Name = "A" } } }; room.OfferSounds(); bool came = room.Profiles.Count == 2 && room.Profiles[1].Keys.Count == 6 && room.Profiles[1].Keys[0].Type == "snd" && room.Profiles[1].Keys[5].Target == room.Profiles[0].Id;
         room.Profiles.RemoveAt(1); room.OfferSounds(); Is(came && room.Profiles.Count == 1, "the profile for sounds comes once and stays away when deleted");
+        var air = new Obs.Now { Scene = "B", Preview = "A", Scenes = new[] { "A", "B", "C" } };
+        var desk = new Profile { Keys = Enumerable.Range(0, 6).Select(n => new Btn { Type = n < 3 ? "pre" : "cam", Target = (n % 3 + 1).ToString(), Color = Palette.Off, Pressed = n < 3 ? 0 : Palette.Red }).ToList() };
+        Is(desk.Lights(k => air.Lit(k)).SequenceEqual(new[] { 0x00FF00, 0, 0, 0, 0xFF0000, 0 }), "the camera in preview is green and the one on air red");
+        Is(desk.Lights(k => null).All(c => c == 0) && new[] { "4", "0", "" }.All(n => !air.Lit(new Btn { Type = "cam", Target = n }) && !new Obs.Now().Lit(new Btn { Type = "pre", Target = n })), "without OBS and without a scene a camera stays dark");
+        var glow = Settings.Parse("{\"Profiles\":[{\"Effect\":8,\"Speed\":9},{\"Effect\":12},{}]}");
+        Is(string.Join(" ", glow.Profiles.Select(x => x.Effect + "/" + x.Speed)) == "8/4 0/3 0/3" && Settings.Parse(glow.Json()).Profiles[0].Effect == 8, "a chosen light effect is kept and an unknown one gives the colours back");
+        Is(Pad.EffectLight(new[] { 4, 3, 2 }).SequenceEqual(new byte[] { 1, 0, 4, 3, 2, 1, 0, 8, 255, 255, 255 }), "a light effect goes to the pad with its brightness and speed");
         var quiet = Enumerable.Range(0, 4800).Select(i => (short)(500 * Math.Sin(i / 8.0))).ToArray(); var loud = quiet.Select(v => (short)(v * 60)).ToArray(); Sounds.Level(quiet); Sounds.Level(loud);
         Is(Math.Abs(quiet.Max(v => (int)v) - loud.Max(v => (int)v)) < 900 && loud.Max(v => (int)v) < 7000, "quiet and loud sounds come out about the same");
 

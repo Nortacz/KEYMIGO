@@ -139,7 +139,12 @@
       <WrapPanel Margin="0,10,0,0">
         <StackPanel Margin="0,0,28,0"><TextBlock Text="Barva celého profilu" Style="{StaticResource Lab}"/><StackPanel x:Name="ProfileColors" Orientation="Horizontal"/></StackPanel>
         <StackPanel><TextBlock Text="Název profilu" Style="{StaticResource Lab}"/><StackPanel Orientation="Horizontal"><TextBox x:Name="ProfileName" Width="150" MaxLength="30" AutomationProperties.Name="Název profilu"/><Button x:Name="DeleteProfile" Content="Smazat profil" Margin="8,0,0,0"/></StackPanel></StackPanel>
+        <StackPanel Margin="28,0,0,0"><TextBlock Text="Světla profilu" Style="{StaticResource Lab}"/><Button x:Name="Effect" HorizontalAlignment="Left" ToolTip="Barvy tlačítek, nebo světelný efekt přes celou klávesnici"/></StackPanel>
       </WrapPanel>
+      <Popup x:Name="EffectPick" StaysOpen="False" AllowsTransparency="True" Placement="Top" VerticalOffset="-6"><Border Background="#1A1F28" BorderBrush="#6B7486" BorderThickness="1" CornerRadius="12" Padding="16,12,8,12" Width="400"><StackPanel>
+        <TextBlock Text="Světla profilu" Style="{StaticResource Lab}"/><WrapPanel x:Name="EffectList"/>
+        <TextBlock Text="Rychlost" Style="{StaticResource Lab}" Margin="0,4,0,0"/><Slider x:Name="EffectSpeed" Style="{StaticResource Tone}" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" Margin="0,0,8,0" AutomationProperties.Name="Rychlost"><Slider.Background><LinearGradientBrush EndPoint="1,0"><GradientStop Color="#1A1F28"/><GradientStop Color="#EEF1F7" Offset="1"/></LinearGradientBrush></Slider.Background></Slider>
+      </StackPanel></Border></Popup>
     </StackPanel></Border>
 
     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>

@@ -23,14 +23,18 @@ by **Jakub Linart**
 - **Příkazy na tlačítka.** Spustí program, hru, složku nebo web a pošle libovolnou klávesovou zkratku. Přetáhneš je ze seznamu, nebo na tlačítko pustíš soubor z plochy.
 - **Profily.** Jedním tlačítkem přepneš celou sadu a s ní i barvy.
 - **Světla.** Každé tlačítko má vlastní barvu a umí ji po zmáčknutí změnit. Jas světel si nastavíš posuvníkem.
+- **Světelné efekty.** Místo barev tlačítek může v profilu běžet jeden z deseti efektů přes celý pad: vlna, duha, hvězdy, déšť, meteor a další. Vybereš si efekt i jeho rychlost.
 - **Mikrofon.** Zapíná se a vypíná jedním tlačítkem. Když je vypnutý, svítí červeně.
 - **Kolečko.** Mění hlasitost MASTER v SteelSeries Sonar, nebo jen hry, Discordu či hudby. V každém profilu mu můžeš dát jiné příkazy: na otočení doleva, doprava a na zmáčknutí.
 - **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
 - **OBS Studio.** Spustí a zastaví nahrávání a přepíná scény. Tlačítko svítí červeně, jen když se opravdu nahrává.
+- **Kamery v OBS.** Tlačítka jako na malém střihačském pultu: jedním dáš kameru do předstřihu (zelená), druhým na ni hned střihneš (červená ve vysílání). Kamery 1 až 3 jsou první tři scény v seznamu OBS.
 - **Tahák.** Na obrazovce ukáže, co které tlačítko dělá.
 - **Zálohy.** Nastavení se zálohuje samo a poslední změnu vrátíš přes Ctrl + Z.
 
 ![Profil se zvuky a nahráváním v OBS](docs/zvuky.png)
+
+![Profil se světelným efektem a nabídka efektů](docs/svetla.png)
 
 ![Tahák, který se ukáže přes ostatní okna](docs/tahak.png)
 
@@ -65,7 +69,7 @@ V OBS otevři **Nástroje → Nastavení WebSocket serveru** a zaškrtni **Povol
 
 ## Co ještě není vyzkoušené
 
-Ovládání OBS prošlo zatím jen zkouškou s náhradním programem, který se jako OBS chová, a zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
+Střih mezi dvěma kamerami funguje v opravdovém OBS, zbytek ovládání OBS prošel jen zkouškou s náhradním programem, který se jako OBS chová. Zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
 
 ## Sestavení ze zdrojového kódu
 

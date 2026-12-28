@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -35,12 +36,19 @@ public class Pad
 
     public Pad(string backupFile) { this.backupFile = backupFile; thread = new Thread(Loop); thread.IsBackground = true; }
     public void Start() { thread.Start(); }
+    // six colours, or three numbers: the pad's own effect, its brightness 1 to 4 and speed 0 to 4
     public void Show(int[] colors) { wanted = colors; wake.Set(); }
     public void Reconnect() { reconnect = true; wake.Set(); }
     public void Stop() { stop = true; wake.Set(); thread.Join(3000); }
 
     public static byte[] KeyFrame(int index, int usage) { return new byte[] { 16, 7, (byte)(index * 4), 0, 0, 0, 0, 32, 0, (byte)usage, 0 }; }
     public static byte[] ColorFrame(int index, int rgb) { return new byte[] { 20, 3, (byte)(index * 3), 0, 0, 0, 0, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb }; }
+    static readonly byte[] OwnLight = { 1, 0, CustomLight, 4, 2, 0, 0, 0, 0, 0, 255 };
+    // what the pad can play by itself, in the order offered; 0 = the colours of the keys
+    public static readonly Dictionary<int, string> Effects = new Dictionary<int, string> { {0,"Barvy tlačítek"}, {4,"Vlna"}, {5,"Vlna nahoru a dolů"}, {3,"Duha"}, {2,"Dýchání"},
+        {8,"Hvězdy"}, {6,"Déšť"}, {7,"Meteor"}, {9,"Kruhy po stisku"}, {10,"Kruhy ve tmě"}, {11,"Jen zmáčknuté"} };
+    // the pad's own defaults; the seventh byte 0 = all colours, 1 = a single one
+    public static byte[] EffectLight(int[] e) { return new byte[] { 1, 0, (byte)e[0], (byte)e[1], (byte)e[2], (byte)(e[0] == 4 ? 1 : 3), 0, 8, 255, 255, 255 }; }
     static byte[] LightFrame(byte[] block) { return new byte[] { 11, 11, 0, 0 }.Concat(block).ToArray(); }
 
     void Loop()
@@ -61,8 +69,10 @@ public class Pad
                 if (!foreign && ActiveProfile() != OwnProfile) { foreign = true; Report(false, "přepnuto jiným programem"); }
                 if (!foreign)
                 {
-                    int[] want = wanted;
-                    for (int i = 0; want != null && i < 6; i++)
+                    int[] want = wanted; bool effect = want != null && want.Length == 3;
+                    if (effect && (shown == null || !shown.SequenceEqual(want))) dev.Ask(LightFrame(EffectLight(want)));
+                    if (want != null && !effect && shown != null && shown.Length == 3) { dev.Ask(LightFrame(OwnLight)); shown = null; }
+                    for (int i = 0; want != null && !effect && i < 6; i++)
                         if (shown == null || shown[i] != want[i]) dev.Ask(ColorFrame(KeyIndex[i], want[i]));
                     if (want != null) shown = (int[])want.Clone();
                 }
@@ -91,7 +101,7 @@ public class Pad
         foreach (int[] m in Map.Where(m => !KeyIs(keys, m))) dev.Ask(KeyFrame(m[0], m[1]));
         keys = ReadKeys();
         if (!Map.All(m => KeyIs(keys, m))) throw new IOException("neuložila tlačítka");
-        dev.Ask(LightFrame(new byte[] { 1, 0, CustomLight, 4, 2, 0, 0, 0, 0, 0, 255 }));
+        dev.Ask(LightFrame(OwnLight));
     }
 
     // all profiles of the pad share one light, so our light means the original was not given back yet
