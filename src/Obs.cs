@@ -48,7 +48,7 @@ public class Obs
                 else if (!Allowed) Report(null, Closed);
                 else Talk();
             }
-            catch (Exception) { if (!stop.IsCancellationRequested) Report(null, "nejde připojit"); }
+            catch (Exception) { if (!stop.IsCancellationRequested) Report(null, Lang.T("nejde připojit")); }
             socket = null;
         } while (!stop.Token.WaitHandle.WaitOne(2000));
     }
@@ -70,9 +70,9 @@ public class Obs
             while (true)
             {
                 var m = Read(ws, stop.Token); var d = Map(m["d"]); int op = (int)m["op"]; object more; string what = op == 9 ? "" : (string)d[op == 5 ? "eventType" : "requestType"];
-                if (op == 9) { var f = Failed; if (f != null && !((object[])d["results"]).All(r => (bool)Map(Map(r)["requestStatus"])["result"])) f("OBS nestřihlo."); continue; }
+                if (op == 9) { var f = Failed; if (f != null && !((object[])d["results"]).All(r => (bool)Map(Map(r)["requestStatus"])["result"])) f(Lang.T("OBS nestřihlo.")); continue; }
                 var x = Map(d.TryGetValue(op == 5 ? "eventData" : "responseData", out more) ? more : null);
-                if (op == 7 && !(bool)Map(d["requestStatus"])["result"]) { var f = Failed; if (f != null && !what.StartsWith("Get")) f(what == "ToggleRecord" ? "OBS nahrávání nespustilo." : what == "SetStudioModeEnabled" ? "OBS nezapnulo studiový režim." : "Tuhle scénu v OBS nevidím."); continue; }
+                if (op == 7 && !(bool)Map(d["requestStatus"])["result"]) { var f = Failed; if (f != null && !what.StartsWith("Get")) f(what == "ToggleRecord" ? Lang.T("OBS nahrávání nespustilo.") : what == "SetStudioModeEnabled" ? Lang.T("OBS nezapnulo studiový režim.") : Lang.T("Tuhle scénu v OBS nevidím.")); continue; }
                 if (what == "GetRecordStatus" || what == "RecordStateChanged") recording = (bool)x["outputActive"];
                 else if (what == "CurrentProgramSceneChanged") scene = (string)x["sceneName"];
                 else if (what == "CurrentPreviewSceneChanged") preview = (string)x["sceneName"];
@@ -88,7 +88,7 @@ public class Obs
                 else if (what == "GetSceneList") { scene = x["currentProgramSceneName"] as string ?? ""; preview = x["currentPreviewSceneName"] as string; scenes = ((object[])x["scenes"]).Select(Map).OrderByDescending(s => Convert.ToInt32(s["sceneIndex"])).Select(s => (string)s["sceneName"]).ToArray(); }
                 else if (what == "SceneListChanged" || what == "SceneNameChanged" || what == "CurrentSceneCollectionChanged") { Ask("GetSceneList"); continue; }
                 else continue;
-                if (recording != null && scenes != null) Report(new Now { Recording = recording.Value, Scene = scene, Preview = preview, Scenes = scenes }, "připojeno");
+                if (recording != null && scenes != null) Report(new Now { Recording = recording.Value, Scene = scene, Preview = preview, Scenes = scenes }, Lang.T("připojeno"));
             }
         }
     }

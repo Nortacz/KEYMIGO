@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Input;
 
 // KEYMIGO.exe --test : checks the logic without touching the pad or Sonar
@@ -125,6 +126,21 @@ public static class SelfTest
             Is(Drop.Read(new System.Windows.DataObject("https://a.cz/x")).Target == "https://a.cz/x" && Drop.Read(new System.Windows.DataObject("jen text")) == null, "a dropped link works and plain text is refused");
         }
         finally { Directory.Delete(d, true); }
+
+        // the sources lie next to the exe only while building
+        string src = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "src"), czech = "ěščřžýáíéúůďťňóĚŠČŘŽÝÁÍÉÚŮĎŤŇÓ";
+        if (Directory.Exists(src))
+        {
+            var texts = Directory.GetFiles(src, "*.xaml").SelectMany(x => Regex.Matches(File.ReadAllText(x), "\\b(?:Text|Content|ToolTip|AutomationProperties\\.Name|Title)=\"([^\"{][^\"]*)\"").Cast<Match>().Select(m => m.Groups[1].Value)).Where(x => !new[] { "KEYMIGO", "KEYMIG", "by Jakub Linart", "Ctrl + Z" }.Contains(x))
+                .Concat(Directory.GetFiles(src, "*.cs").Where(x => !new[] { "Lang.cs", "SelfTest.cs" }.Contains(Path.GetFileName(x))).SelectMany(x => Regex.Matches(File.ReadAllText(x), "@\"(?:[^\"]|\"\")*\"|'(?:[^'\\\\]|\\\\.[0-9A-Fa-f]*)'|(\\bT\\()?\"((?:[^\"\\\\]|\\\\.)*)\"").Cast<Match>().Where(m => m.Groups[1].Success || m.Groups[2].Value.IndexOfAny(czech.ToCharArray()) >= 0).Select(m => Regex.Unescape(m.Groups[2].Value))));
+            var lost = texts.Where(x => !x.Contains("(zástupce|") && !Lang.Knows(x) && !Lang.Knows(Regex.Replace(x, "\\|[^|]*$", ""))).Distinct().ToList();
+            Is(texts.Count() > 250 && lost.Count == 0, "every one of " + texts.Count() + " texts has its English" + string.Concat(lost.Select(x => "\n       " + x)));
+        }
+        var turned = Settings.Parse("{\"Nap\":true,\"English\":false,\"Bright\":50,\"Profiles\":[{\"Name\":\"A\",\"Id\":\"x\",\"Keys\":[{\"Name\":\"B\",\"Type\":\"mic\"}]}]}"); string once = turned.Json(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+        Is(Settings.Parse(once).Json() == once && once.IndexOf("Profiles") < once.IndexOf("Nap"), "the same settings are always written the same way");
+        Lang.English = true;
+        Is(Lang.T("Mikrofon") == "Microphone" && Lang.T("Moje klávesa") == "Moje klávesa" && Lang.Keys("Ctrl + Mezerník") == "Ctrl + Space" && Settings.Day(new DateTime(2026, 1, 12)) == "12 January 2026" && Known.For("File Explorer").Any(), "in English the ready-made names are translated and the user's own stay");
+        Lang.English = false; Is(Lang.T("Mikrofon") == "Mikrofon" && !Settings.Parse("{\"Profiles\":[{}]}").English, "who has Czech keeps it");
 
         Console.WriteLine(bad == 0 ? "ALL OK" : bad + " FAILED"); return bad;
     }

@@ -62,11 +62,11 @@ public class Pad
                 if (dev == null)
                 {
                     dev = Device.Open();
-                    if (dev == null) { Report(false, "nepřipojeno"); wake.WaitOne(2000); continue; }
-                    TakeOver(); shown = null; Report(true, "připojeno");
+                    if (dev == null) { Report(false, Lang.T("nepřipojeno")); wake.WaitOne(2000); continue; }
+                    TakeOver(); shown = null; Report(true, Lang.T("připojeno"));
                 }
                 // another program (the maker's web page) switched the pad: leave it alone until asked
-                if (!foreign && ActiveProfile() != OwnProfile) { foreign = true; Report(false, "přepnuto jiným programem"); }
+                if (!foreign && ActiveProfile() != OwnProfile) { foreign = true; Report(false, Lang.T("přepnuto jiným programem")); }
                 if (!foreign)
                 {
                     int[] want = wanted; bool effect = want != null && want.Length == 3;
@@ -77,7 +77,7 @@ public class Pad
                     if (want != null) shown = (int[])want.Clone();
                 }
             }
-            catch (Exception e) { Close(); Report(false, "neodpovídá (" + e.Message + ")"); wake.WaitOne(1000); continue; }
+            catch (Exception e) { Close(); Report(false, Lang.T("neodpovídá (") + e.Message + ")"); wake.WaitOne(1000); continue; }
             wake.WaitOne(2000);
         }
         try { if (dev != null && !foreign) GiveBack(); } catch (Exception) { } // unplugged during exit: nothing to give back
@@ -96,11 +96,11 @@ public class Pad
             File.WriteAllText(backupFile, new JavaScriptSerializer().Serialize(backup));
         }
         dev.Ask(251, OwnProfile);
-        if (ActiveProfile() != OwnProfile) throw new IOException("nepřepnula profil");
+        if (ActiveProfile() != OwnProfile) throw new IOException(Lang.T("nepřepnula profil"));
         byte[] keys = ReadKeys();
         foreach (int[] m in Map.Where(m => !KeyIs(keys, m))) dev.Ask(KeyFrame(m[0], m[1]));
         keys = ReadKeys();
-        if (!Map.All(m => KeyIs(keys, m))) throw new IOException("neuložila tlačítka");
+        if (!Map.All(m => KeyIs(keys, m))) throw new IOException(Lang.T("neuložila tlačítka"));
         dev.Ask(LightFrame(OwnLight));
     }
 
@@ -161,7 +161,7 @@ public class Pad
             byte reply = command[0] == 8 ? (byte)7 : command[0];
             while ((left = until - Environment.TickCount) > 0 && inbox.TryTake(out f, left))
                 if (f[0] == 0xAA && f[1] == reply) return f;
-            throw new IOException("bez odpovědi");
+            throw new IOException(Lang.T("bez odpovědi"));
         }
 
         public void Dispose() { fs.Dispose(); }

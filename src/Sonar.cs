@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -23,7 +24,8 @@ public class Sonar
     readonly AutoResetEvent wake = new AutoResetEvent(false);
     readonly object gate = new object();
     readonly Dictionary<string, int> turns = new Dictionary<string, int>();
-    readonly HashSet<string> toggles = new HashSet<string>();
+    readonly Dictionary<string, bool> mutes = new Dictionary<string, bool>(); DateTime asked; // what each channel should be, and when the user last said so
+    int failed;
     readonly Thread thread;
     volatile bool stop;
     string server; Dictionary<string, string> devices;
@@ -36,8 +38,12 @@ public class Sonar
 
     // channel names as Sonar uses them: masters, game, chatRender, media, chatCapture (microphone)
     public void Turn(string channel, int steps) { lock (gate) { int n; turns.TryGetValue(channel, out n); turns[channel] = n + steps; } wake.Set(); }
-    // two quick presses cancel out
-    public void ToggleMute(string channel) { lock (gate) { if (!toggles.Remove(channel)) toggles.Add(channel); } wake.Set(); }
+    // The opposite of what the user sees. Who presses again because nothing has happened yet still wants the same.
+    public void ToggleMute(string channel)
+    {
+        var seen = State; Channel c; if (seen == null || !seen.TryGetValue(channel, out c)) return;
+        lock (gate) { mutes[channel] = !c.Muted; asked = DateTime.UtcNow; } wake.Set();
+    }
 
     // never 0: from there Sonar forgets how loud the channels were against each other. The knob mutes at the bottom instead.
     const double Lowest = 0.01;
@@ -50,28 +56,29 @@ public class Sonar
             try
             {
                 if (server == null) server = Find();
-                if ((string)Get(server + "/mode") != "classic") throw new IOException("je v režimu Streamer, ten apka neumí");
+                if ((string)Get(server + "/mode") != "classic") throw new IOException(Lang.T("je v režimu Streamer, ten apka neumí"));
                 var now = Read();
-                Dictionary<string, int> t; HashSet<string> m;
-                lock (gate) { t = new Dictionary<string, int>(turns); m = new HashSet<string>(toggles); turns.Clear(); toggles.Clear(); }
-                m.IntersectWith(now.Keys); // a channel this Sonar does not have
+                Dictionary<string, int> t; Dictionary<string, bool> m;
+                lock (gate) { t = new Dictionary<string, int>(turns); m = new Dictionary<string, bool>(mutes); turns.Clear(); }
                 foreach (var p in t)
                 {
                     double v = Step(now[p.Key].Volume, p.Value); PutVolume(p.Key, v);
                     bool mute = p.Value < 0 && v == Lowest || p.Value <= 0 && now[p.Key].Muted; // turning up unmutes
-                    if (mute != now[p.Key].Muted && !m.Contains(p.Key)) Put(p.Key, "Mute", mute ? "true" : "false");
+                    if (mute != now[p.Key].Muted && !m.ContainsKey(p.Key)) Put(p.Key, "Mute", mute ? "true" : "false");
                 }
-                foreach (string c in m) Put(c, "Mute", now[c].Muted ? "false" : "true");
-                m.UnionWith(t.Keys);
-                if (m.Count > 0) { now = Read(); foreach (string c in m) Mark(now, c); }
-                Report(now, "připojeno");
+                var changed = new HashSet<string>(t.Keys);
+                foreach (var p in m) if (now.ContainsKey(p.Key) && now[p.Key].Muted != p.Value) { Put(p.Key, "Mute", p.Value ? "true" : "false"); changed.Add(p.Key); }
+                if (changed.Count > 0) { now = Read(); foreach (string c in changed) Mark(now, c); }
+                lock (gate) foreach (var p in m) if (mutes[p.Key] == p.Value) mutes.Remove(p.Key);
+                failed = 0; Report(now, Lang.T("připojeno"));
                 Redraw(now);
             }
             catch (Exception e)
             {
                 server = null; devices = null; stale.Clear(); Hush(); // the port changes whenever SteelSeries GG restarts
-                lock (gate) { turns.Clear(); toggles.Clear(); } // never replay an old mute press later
-                Report(null, e is WebException || e is FileNotFoundException || e is DirectoryNotFoundException ? "neběží, zapni SteelSeries GG" : e.Message);
+                lock (gate) { turns.Clear(); if (DateTime.UtcNow > asked.AddSeconds(5)) mutes.Clear(); } // never replay an old mute press later
+                if (failed++ == 0) wake.Set(); // under a game Sonar sometimes misses one answer, so ask once more before saying it is gone
+                else Report(null, e is WebException || e is FileNotFoundException || e is DirectoryNotFoundException ? Lang.T("neběží, zapni SteelSeries GG") : e.Message);
             }
             wake.WaitOne(1000);
         }
@@ -85,15 +92,16 @@ public class Sonar
 
     // The SteelSeries GG window redraws only after changes that come from Windows, so each changed
     // device goes 0.1 % down there and back through Sonar. Nobody hears it.
-    // While the knob turns, one channel per step is enough: the sound comes first.
+    // While the knob turns, one channel per step is enough: the sound comes first. While the window is not on the screen, it waits.
     void Redraw(Dictionary<string, Channel> now)
     {
+        if (stale.Count > 0 && !Watched()) { Hush(); return; }
         try
         {
             for (bool busy = false; stale.Count > 0 && !busy; )
             {
                 string c = stale[0]; stale.RemoveAt(0);
-                if (now[c].Volume >= 0.002) Nudge(c, now[c].Volume);
+                bool seen = true; if (now[c].Volume >= 0.002) try { Nudge(c, now[c].Volume); } catch (AggregateException) { seen = false; } // too busy to answer in time
                 if (c == "chatCapture" && Read()["masters"].Volume > now["masters"].Volume + 0.0005)
                 {
                     // Sonar has just lifted the master to the microphone's volume. Lowering it again scales the channels, so put those back too.
@@ -101,7 +109,8 @@ public class Sonar
                     foreach (string o in Outputs(now)) PutVolume(o, now[o].Volume);
                     Mark(now, "masters");
                 }
-                lock (gate) busy = turns.Count + toggles.Count > 0;
+                if (!seen) { devices = null; stale.Clear(); }
+                lock (gate) busy = turns.Count + mutes.Count > 0;
             }
             if (stale.Count == 0) Hush();
         }
@@ -111,6 +120,9 @@ public class Sonar
     // nobody reads the news while nothing changes, so do not let Sonar send them
     void Hush() { if (news != null) news.Dispose(); news = null; }
 
+    static bool Watched() { return Process.GetProcessesByName("SteelSeriesGGClient").Any(p => p.MainWindowHandle != IntPtr.Zero && !IsIconic(p.MainWindowHandle)); }
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+
     void Nudge(string channel, double volume)
     {
         if (devices == null)
@@ -119,7 +131,7 @@ public class Sonar
             foreach (var d in (object[])Get(server + "/audioDevices")) if ((bool)In(d, "isVad") && (string)In(d, "dataFlow") == "render") found[(string)In(d, "role")] = (string)In(d, "id");
             devices = found;
         }
-        using (var late = new CancellationTokenSource(2000))
+        using (var late = new CancellationTokenSource(500))
         {
             if (news == null) { news = new ClientWebSocket(); news.Options.Proxy = null; news.ConnectAsync(new Uri("ws" + server.Substring(4) + "/sock"), late.Token).Wait(); }
             Guid what = typeof(IVolume).GUID, none = Guid.Empty;
@@ -184,7 +196,7 @@ public class Sonar
     static string Send(string url, string method)
     {
         var u = new Uri(url);
-        if (!u.IsLoopback) throw new IOException("hlásí cizí adresu"); // the certificate check below is safe only on this computer
+        if (!u.IsLoopback) throw new IOException(Lang.T("hlásí cizí adresu")); // the certificate check below is safe only on this computer
         var q = (HttpWebRequest)WebRequest.Create(u);
         q.Method = method; q.Proxy = null; q.Timeout = 2000; q.ContentLength = 0;
         q.ServerCertificateValidationCallback = delegate { return true; };

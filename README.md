@@ -14,11 +14,11 @@ by **Jakub Linart**
 
 A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a knob) into a proper control deck. Drag commands onto the keys, give each one its own colour, and see at a glance that your microphone is off, because its key turns red.
 
-**KEYMIGO is in Czech by default**, so you will see Czech inside the program in the video and pictures below too. There is no other language for now.
+**KEYMIGO speaks English and Czech.** On a Czech or Slovak Windows it starts in Czech, everywhere else in English, and a button at the bottom switches it whenever you like. The video below still shows the Czech version.
 
 [![Play the KEYMIGO video, 48 seconds with sound](docs/video-en.gif)](video/KEYMIGO-en.mp4)
 
-![Main window, a muted microphone glows red](docs/hlavni.png)
+![Main window, a muted microphone glows red](docs/hlavni-en.png)
 
 ## What it does
 
@@ -36,11 +36,11 @@ A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a kn
 - **Cheat sheet.** Shows on screen what each key does.
 - **Backups.** Settings are backed up automatically and Ctrl + Z takes back the last change.
 
-![Profile with sounds and OBS recording](docs/zvuky.png)
+![Profile with sounds and OBS recording](docs/zvuky-en.png)
 
-![A profile with a light effect and the menu of effects](docs/svetla.png)
+![A profile with a light effect and the menu of effects](docs/svetla-en.png)
 
-![Cheat sheet shown over other windows](docs/tahak.png)
+![Cheat sheet shown over other windows](docs/tahak-en.png)
 
 ## What you need
 
@@ -54,7 +54,7 @@ A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a kn
 2. The program has no paid signature, so Windows will probably show a blue "Windows protected your PC" window. Click **More info** and **Run anyway**.
 3. KEYMIGO installs into Program Files and Windows asks for permission. If you are not an administrator, choose another folder, for example in your documents.
 
-When a new version is out, KEYMIGO shows an **Aktualizovat** button at the bottom left. Click it and it downloads the version from here and installs it. Your keys and colours stay. Versions up to 1.8.2 cannot do this yet: download the new installer and run it.
+When a new version is out, KEYMIGO shows an **Update** button at the bottom left. Click it and it downloads the version from here and installs it. Your keys and colours stay. Versions up to 1.8.2 cannot do this yet: download the new installer and run it.
 
 ## Sounds in Discord and OBS
 
@@ -74,10 +74,10 @@ Discord allows this only to an application you create there yourself. You do it 
 2. Click **New Application**, name it KEYMIGO for example, and confirm.
 3. Open **OAuth2** on the left, turn on **Public Client**, add `http://localhost` to **Redirects** and save.
 4. Copy the **Client ID** from the same page. KEYMIGO does not need the **Client Secret**, so don't give it to anyone.
-5. In KEYMIGO click the Discord key, tick **Zablikat, když přijde přímá zpráva** (Blink when a direct message comes) at the bottom and paste the Client ID into the box.
-6. Discord asks whether you allow it. Confirm in its window, and **Discord: připojeno** (connected) appears at the bottom right of KEYMIGO.
+5. In KEYMIGO click the Discord key, tick **Blink when a direct message comes** at the bottom and paste the Client ID into the box.
+6. Discord asks whether you allow it. Confirm in its window, and **Discord: connected** appears at the bottom right of KEYMIGO.
 
-If it does not connect, check step 3, then untick the option in KEYMIGO and tick it again.
+Connecting can take half a minute. If it does not connect even then, check step 3, then untick the option in KEYMIGO and tick it again.
 
 Discord sends the text of the message along with the notification. KEYMIGO does not store it or send it anywhere, it only cares that a direct message came. The permission is stored encrypted on your computer and is deleted when you untick the option.
 

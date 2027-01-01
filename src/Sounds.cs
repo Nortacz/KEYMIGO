@@ -12,7 +12,7 @@ public class Sounds
     public class Clip { public short[] Data; public int Rate, Channels; }
     static readonly string[] Types = { ".mp3", ".wav", ".m4a", ".aac", ".wma", ".flac" };
     public static bool Knows(string file) { return Types.Contains(Path.GetExtension(file).ToLowerInvariant()); }
-    public static string Filter { get { return "Zvuky|" + string.Join(";", Types.Select(t => "*" + t)); } }
+    public static string Filter { get { return Lang.T("Zvuky|") + string.Join(";", Types.Select(t => "*" + t)); } }
 
     // sounds that come with the app: resource, name; where they are from is written in src\zvuky\ZDROJE.txt
     public static readonly string[][] Ours = { new[]{"smich","Smích"}, new[]{"potlesk","Potlesk"}, new[]{"badumtsss","Badumtsss"}, new[]{"vireni","Víření bubnů"}, new[]{"pistala","Píšťala"}, new[]{"klakson","Klakson"} };
@@ -49,10 +49,10 @@ public class Sounds
                 var clip = Read(file); Level(clip.Data);
                 outs.Add(new Out(-1, clip)); int mic = Find(Mic); if (mic >= 0) outs.Add(new Out(mic, clip)); // -1 = what the user listens to
                 foreach (var o in outs) o.Start();
-                if (mic < 0) Fail("Zvuk slyšíš jen ty, mikrofon ze Sonaru nevidím.");
+                if (mic < 0) Fail(Lang.T("Zvuk slyšíš jen ty, mikrofon ze Sonaru nevidím."));
                 while (Volatile.Read(ref turn) == mine && outs.Any(o => !o.Done)) Thread.Sleep(15);
             }
-            catch (Exception) { Fail("Tenhle zvuk přehrát neumím: " + Path.GetFileName(file)); }
+            catch (Exception) { Fail(Lang.T("Tenhle zvuk přehrát neumím: ") + Path.GetFileName(file)); }
             finally { foreach (var o in outs) o.Dispose(); if (Volatile.Read(ref turn) == mine) { Playing = null; Tell(Changed); } }
         });
     }

@@ -81,13 +81,15 @@ public static class Palette
 
 public class Settings
 {
+    // .NET forgets and changes the order of fields while running, and the same settings would then look changed; holding them keeps it
+    static readonly System.Reflection.FieldInfo[] order = new[] { typeof(Settings), typeof(Profile), typeof(Btn), typeof(AppEntry) }.SelectMany(t => t.GetFields()).ToArray(); static Settings() { }
     public List<Profile> Profiles = new List<Profile>();
     public string Active = "";
     public List<AppEntry> Apps = new List<AppEntry>(), Games = new List<AppEntry>(); // Games = what the user picked for the group Hry
     public List<string> Offered = new List<string>(); // programs put into the list by themselves; what the user removes must not come back
     public bool KnobReversed;
     public const int Logos = 4; public int Logo = 2; // which colours of the logo
-    public int Bright = 100; public bool Direct; public string DiscordApp = ""; // the Discord key blinks for a direct message, through the user's own application
+    public int Bright = 100; public bool English, Direct; public string DiscordApp = ""; // the Discord key blinks for a direct message, through the user's own application
     public bool Nap; // Nap = dark while nobody is at the computer, only for those who ask for it
     [ScriptIgnore] public string Rescued; // day of the backup used instead of an unreadable file
 
@@ -154,7 +156,7 @@ public class Settings
     // ---- backups: how things were at the end of each of the last ten days with a change ----
     const string DayFile = "yyyy-MM-dd";
     static string Folder(string path) { return Path.Combine(Path.GetDirectoryName(path), "zalohy"); }
-    public static string Day(DateTime d) { return d.ToString("d. M. yyyy", CultureInfo.InvariantCulture); }
+    public static string Day(DateTime d) { return d.ToString(Lang.English ? "d MMMM yyyy" : "d. M. yyyy", CultureInfo.InvariantCulture); }
     public static List<KeyValuePair<DateTime, string>> Backups(string path)
     {
         var all = new List<KeyValuePair<DateTime, string>>(); DateTime d; if (!Directory.Exists(Folder(path))) return all;
@@ -216,6 +218,8 @@ public static class Combo
     {
         var keys = Parse(text); if (keys == null) return false;
         if (keys.Count == 2 && keys[0] == Key.LWin && keys[1] == Key.L) return LockWorkStation(); // Windows refuses this one as key presses
+        // what the user holds on the keyboard must not get into the shortcut: Delete with Shift is something else
+        if (!text.StartsWith("Media")) foreach (Key k in Modifiers.Except(keys)) if (GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(k)) < 0) Press(k, 2);
         foreach (Key k in keys) Press(k, 0);
         Thread.Sleep(hold); // OBS and games only look at the keyboard now and then and would miss a shorter press
         for (int i = keys.Count - 1; i >= 0; i--) Press(keys[i], 2);
@@ -229,6 +233,7 @@ public static class Combo
     }
 
     [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
     [DllImport("user32.dll")] static extern bool LockWorkStation();
 }
@@ -248,7 +253,7 @@ public static class Known
 
     public static IEnumerable<string[]> For(string app)
     {
-        var row = Table.FirstOrDefault(t => app.IndexOf(t[0], StringComparison.OrdinalIgnoreCase) >= 0);
+        var row = Table.FirstOrDefault(t => new[] { t[0], Lang.T(t[0]) }.Any(n => app.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0));
         return row == null ? Enumerable.Empty<string[]>() : row.Skip(1).Select(c => c.Split('|'));
     }
 

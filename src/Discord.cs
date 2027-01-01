@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 public class Discord
 {
     public static bool Valid(string id) { return id != null && id.Length >= 17 && id.Length <= 20 && id.All(c => c >= '0' && c <= '9'); }
-    public const string Off = "neběží", Ready = "připojeno";
+    public const string Off = "neběží", Near = "připojuji se", Ready = "připojeno";
     public static bool Is(Btn k) { return k.Type == "run" && k.Target.IndexOf("discord", StringComparison.OrdinalIgnoreCase) >= 0; }
 
     public volatile string Status = Off;
@@ -35,11 +35,12 @@ public class Discord
         do
         {
             rest = 5000;
-            try { if (Process.GetProcessesByName("Discord").Length == 0) Report(Off); else Talk(); }
-            catch (Denied e) { Report("nepovolil to (" + e.Message + "), zaškrtni to znovu"); return; } // never ask again by itself
-            catch (Exception e) { if (!stop.IsCancellationRequested) Report(e is Refused || e is WebException ? "nejde připojit (" + e.Message + ")" : Off); if (e is Refused || e is WebException) rest = 60000; }
+            try { if (!Runs()) Report(Off); else { if (Status == Off) Report(Near); Talk(); } }
+            catch (Denied e) { Report(Lang.T("nepovolil to (") + e.Message + Lang.T("), zaškrtni to znovu")); return; } // never ask again by itself
+            catch (Exception e) { if (!stop.IsCancellationRequested) Report(e is Refused || e is WebException ? Lang.T("nejde připojit (") + e.Message + ")" : Runs() ? Near : Off); if (e is Refused || e is WebException) rest = 60000; }
         } while (!stop.Token.WaitHandle.WaitOne(rest));
     }
+    static bool Runs() { return Process.GetProcessesByName("Discord").Length > 0; }
     class Refused : Exception { public Refused(string why) : base(why) { } }
     class Denied : Exception { public Denied(string why) : base(why) { } }
 
@@ -47,7 +48,7 @@ public class Discord
     {
         using (var pipe = new NamedPipeClientStream(".", "discord-ipc-0", PipeDirection.InOut, PipeOptions.Asynchronous))
         {
-            pipe.Connect(0); waiting.Clear(); Write(pipe, 0, new Dictionary<string, object> { { "v", 1 }, { "client_id", app } }); Read(pipe, 10);
+            pipe.Connect(0); waiting.Clear(); Write(pipe, 0, new Dictionary<string, object> { { "v", 1 }, { "client_id", app } }); Read(pipe, 90); // Discord answers two greetings in half a minute, the next ones wait; giving up early only makes the queue longer
             string key = Renew(); if (key == null) key = Permission(pipe);
             Ask(pipe, "AUTHENTICATE", null, 15, "access_token", key); Ask(pipe, "SUBSCRIBE", "NOTIFICATION_CREATE", 15); Report(Ready);
             while (true)
@@ -63,13 +64,13 @@ public class Discord
     string Permission(Stream pipe)
     {
         var random = new byte[32]; using (var r = RandomNumberGenerator.Create()) r.GetBytes(random); string proof = Url(random), challenge; using (var sha = SHA256.Create()) challenge = Url(sha.ComputeHash(Encoding.ASCII.GetBytes(proof)));
-        Report("čeká na povolení");
+        Report(Lang.T("čeká na povolení"));
         try
         {
             var a = Ask(pipe, "AUTHORIZE", null, 300, "client_id", app, "scopes", new[] { "rpc", "rpc.notifications.read" }, "code_challenge", challenge, "code_challenge_method", "S256");
             return Keys("grant_type=authorization_code&code=" + Uri.EscapeDataString((string)a["code"]) + "&code_verifier=" + proof + "&redirect_uri=" + Uri.EscapeDataString("http://localhost"));
         }
-        catch (WebException e) { throw new Denied(Why(e)); } catch (Refused e) { throw new Denied(e.Message); } catch (IOException) { throw new Denied("bez odpovědi"); }
+        catch (WebException e) { throw new Denied(Why(e)); } catch (Refused e) { throw new Denied(e.Message); } catch (IOException) { throw new Denied(Lang.T("bez odpovědi")); }
     }
     string Renew()
     {
@@ -118,7 +119,7 @@ public class Discord
         {
             var head = Take(pipe, 8, seconds); int op = BitConverter.ToInt32(head, 0), size = BitConverter.ToInt32(head, 4); if (size < 0 || size > 16 << 20) throw new IOException();
             var m = Map(new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(Encoding.UTF8.GetString(Take(pipe, size, 10))));
-            if (op == 2) throw new Refused("odmítl spojení: " + (m.ContainsKey("message") ? m["message"] : "")); if (op == 3) { Write(pipe, 4, m); continue; } if (op == 1) return m;
+            if (op == 2) throw new Refused(Lang.T("odmítl spojení: ") + (m.ContainsKey("message") ? m["message"] : "")); if (op == 3) { Write(pipe, 4, m); continue; } if (op == 1) return m;
         }
     }
     byte[] Take(Stream pipe, int count, int seconds)

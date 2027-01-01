@@ -12,7 +12,9 @@ by **Jakub Linart**
 
 # KEYMIGO
 
-Česká aplikace pro Windows, která z levného makro padu **HCY-K006** (6 tlačítek a kolečko) udělá pořádný ovládací panel. Příkazy si na tlačítka přetáhneš myší, každé svítí svou barvou a vypnutý mikrofon poznáš podle červené.
+Aplikace pro Windows, která z levného makro padu **HCY-K006** (6 tlačítek a kolečko) udělá pořádný ovládací panel. Příkazy si na tlačítka přetáhneš myší, každé svítí svou barvou a vypnutý mikrofon poznáš podle červené.
+
+**KEYMIGO umí česky i anglicky.** Na českých a slovenských Windows se zapne česky, jinde anglicky, a jazyk kdykoli přepneš tlačítkem dole.
 
 [![Přehrát video o KEYMIGO, 48 sekund se zvukem](docs/video-cs.gif)](video/KEYMIGO-cs.mp4)
 
@@ -75,7 +77,7 @@ Discord k tomu pustí jen aplikaci, kterou si u něj sám založíš. Stačí to
 5. V KEYMIGO klikni na tlačítko Discordu, dole zaškrtni **Zablikat, když přijde přímá zpráva** a vlož Client ID do políčka.
 6. Discord se zeptá, jestli to povoluješ. Potvrď to v jeho okně a vpravo dole v KEYMIGO se objeví **Discord: připojeno**.
 
-Když se to nepřipojí, zkontroluj krok 3 a pak volbu v KEYMIGO odškrtni a znovu zaškrtni.
+Připojení může trvat i půl minuty. Když se to nepřipojí ani potom, zkontroluj krok 3 a pak volbu v KEYMIGO odškrtni a znovu zaškrtni.
 
 Discord posílá s oznámením i text zprávy. KEYMIGO ho nikam neukládá ani neposílá, zajímá ho jen to, že přišla přímá zpráva. Povolení leží zašifrované v tvém počítači a smaže se, když volbu odškrtneš.
 

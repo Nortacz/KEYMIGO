@@ -23,7 +23,7 @@ public static class Setup
     public static bool IsInstaller { get { return Path.GetFileName(Me).IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0; } }
 
     static string Saved(string key, string name) { using (var k = Registry.CurrentUser.OpenSubKey(key)) return k == null ? null : k.GetValue(name) as string; }
-    static string Installed { get { return Saved(Uninstaller, "InstallLocation"); } }
+    public static string Installed { get { return Saved(Uninstaller, "InstallLocation"); } }
     static string Desktop { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "KEYMIGO.lnk"); } }
     static string Menu { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "KEYMIGO.lnk"); } }
     static bool Same(string a, string b) { return a != null && b != null && Path.GetFullPath(a).TrimEnd('\\').Equals(Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
@@ -74,17 +74,17 @@ public static class Setup
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Fetched)); long whole;
         using (var a = Ask(Releases + "/download/v" + v.ToString(3) + "/KEYMIGO-Setup.exe").GetResponse()) using (var from = a.GetResponseStream()) using (var to = File.Create(Fetched)) { whole = a.ContentLength; from.CopyTo(to); }
-        if (new FileInfo(Fetched).Length != whole || VersionOf(Fetched) != v) { File.Delete(Fetched); throw new IOException("soubor z GitHubu není celý, zkus to znovu."); }
+        if (new FileInfo(Fetched).Length != whole || VersionOf(Fetched) != v) { File.Delete(Fetched); throw new IOException(Lang.T("soubor z GitHubu není celý, zkus to znovu.")); }
         return Fetched;
     }
     public static int Update()
     {
         try { Install(Installed ?? Default, StartsWithWindows, File.Exists(Desktop)); Start("--updated"); return 0; }
-        catch (Exception e) { MessageBox.Show("Aktualizace se nepovedla: " + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
+        catch (Exception e) { MessageBox.Show(Lang.T("Aktualizace se nepovedla: ") + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
     }
 
     // ---- installing ----
-    static string Default { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KEYMIGO"); } }
+    public static string Default { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KEYMIGO"); } }
     // Program Files: only an administrator may write there
     static bool Guarded(string dir) { return new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Any(p => Path.GetFullPath(dir).StartsWith(Environment.GetFolderPath(p) + "\\", StringComparison.OrdinalIgnoreCase)); }
     // where the app in this folder keeps its settings and backups; the sounds are always next to the program
@@ -121,8 +121,8 @@ public static class Setup
     // only copying and deleting in Program Files runs as administrator; settings, shortcuts and the app itself stay with the user
     static void Elevated(string args)
     {
-        try { using (var p = Process.Start(new ProcessStartInfo(Me, args) { Verb = "runas", UseShellExecute = true })) { p.WaitForExit(); if (p.ExitCode != 0) throw new IOException("Do Program Files se nepodařilo zapsat."); } }
-        catch (Win32Exception e) { if (e.NativeErrorCode != 1223) throw; throw new IOException("Bez povolení od Windows to do Program Files nejde. Zkus to znovu a klikni na Ano."); }
+        try { using (var p = Process.Start(new ProcessStartInfo(Me, args) { Verb = "runas", UseShellExecute = true })) { p.WaitForExit(); if (p.ExitCode != 0) throw new IOException(Lang.T("Do Program Files se nepodařilo zapsat.")); } }
+        catch (Win32Exception e) { if (e.NativeErrorCode != 1223) throw; throw new IOException(Lang.T("Bez povolení od Windows to do Program Files nejde. Zkus to znovu a klikni na Ano.")); }
     }
     public static int Copy(string dir) { try { if (!Guarded(dir)) return 1; Bring(dir); Sounds.Unpack(Path.Combine(dir, "zvuky")); Swap(dir); return 0; } catch (Exception) { return 1; } }
     // a running exe cannot delete itself; the folder goes only when nothing is left in it
@@ -139,7 +139,7 @@ public static class Setup
         string dir = null; int me = Process.GetCurrentProcess().Id; var all = Process.GetProcessesByName("KEYMIGO").Where(p => p.Id != me).ToList();
         foreach (var p in all) try { dir = dir ?? Path.GetDirectoryName(p.MainModule.FileName); } catch (Exception) { } // already gone
         EventWaitHandle quit; if (EventWaitHandle.TryOpenExisting("Keymigo.quit", out quit)) quit.Set();
-        if (all.Any(p => !p.WaitForExit(8000))) throw new IOException("KEYMIGO běží a nejde vypnout. Klikni na něj u hodin pravým tlačítkem, dej Ukončit a zkus to znovu.");
+        if (all.Any(p => !p.WaitForExit(8000))) throw new IOException(Lang.T("KEYMIGO běží a nejde vypnout. Klikni na něj u hodin pravým tlačítkem, dej Ukončit a zkus to znovu."));
         return dir;
     }
 
@@ -152,7 +152,7 @@ public static class Setup
     public static int Uninstall()
     {
         string dir = Path.GetDirectoryName(Me); if (!Same(Installed, dir)) return 1;
-        if (MessageBox.Show("Odinstalovat KEYMIGO?\n\nNastavení tlačítek zůstane uložené v této složce, kdyby se ještě hodilo:\n" + Data(dir), "KEYMIGO", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 0;
+        if (MessageBox.Show(Lang.T("Odinstalovat KEYMIGO?\n\nNastavení tlačítek zůstane uložené v této složce, kdyby se ještě hodilo:\n") + Data(dir), "KEYMIGO", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 0;
         try
         {
             CloseRunning(); if (Guarded(dir)) Elevated("--remove"); else Remove();
@@ -161,35 +161,33 @@ public static class Setup
             Registry.CurrentUser.DeleteSubKeyTree(Uninstaller, false);
             return 0;
         }
-        catch (Exception e) { MessageBox.Show("Odinstalování se nepovedlo: " + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
+        catch (Exception e) { MessageBox.Show(Lang.T("Odinstalování se nepovedlo: ") + e.Message, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
     }
-
-    static object Load(string xaml) { using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream(xaml)) return XamlReader.Load(x); }
 
     public static int Run()
     {
-        var w = (Window)Load("Setup.xaml"); w.Resources = ((Window)Load("Window.xaml")).Resources; // same look as the app
+        var w = (Window)Lang.Page("Setup.xaml"); w.Resources = ((Window)Lang.Page("Window.xaml")).Resources; // same look as the app
         Func<string, object> f = w.FindName; var folder = (TextBox)f("Folder"); var auto = (CheckBox)f("Startup"); var desk = (CheckBox)f("Desktop"); var go = (Button)f("Go"); var msg = (TextBlock)f("Msg");
         using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo2.ico")) { var sizes = BitmapDecoder.Create(x, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames; w.Icon = sizes[0]; ((Image)f("Logo")).Source = sizes.OrderBy(i => i.PixelWidth).Last(); }
-        ((TextBlock)f("Version")).Text = "Verze " + Show(Mine);
+        ((TextBlock)f("Version")).Text = Lang.T("Verze ") + Show(Mine);
         string dir = Installed; bool have = dir != null && File.Exists(Path.Combine(dir, "KEYMIGO.exe")); folder.Text = dir ?? Default;
         if (have)
         {
             Version old = VersionOf(Path.Combine(dir, "KEYMIGO.exe")); ((FrameworkElement)f("FolderWrap")).Visibility = Visibility.Collapsed; auto.IsChecked = StartsWithWindows; desk.IsChecked = File.Exists(Desktop);
-            msg.Text = "Teď máš verzi " + (old == null ? "?" : Show(old)) + ". Tlačítka, barvy a profily zůstanou."; go.Content = old != null && old < Mine ? "Aktualizovat" : "Nainstalovat znovu";
+            msg.Text = Lang.T("Teď máš verzi ") + (old == null ? "?" : Show(old)) + Lang.T(". Tlačítka, barvy a profily zůstanou."); go.Content = old != null && old < Mine ? Lang.T("Aktualizovat") : Lang.T("Nainstalovat znovu");
         }
         ((Button)f("Browse")).Click += delegate {
-            using (var d = new Forms.FolderBrowserDialog { SelectedPath = folder.Text, Description = "Kam KEYMIGO nainstalovat?" })
+            using (var d = new Forms.FolderBrowserDialog { SelectedPath = folder.Text, Description = Lang.T("Kam KEYMIGO nainstalovat?") })
                 if (d.ShowDialog() == Forms.DialogResult.OK) folder.Text = Path.GetFileName(d.SelectedPath.TrimEnd('\\')).Equals("KEYMIGO", StringComparison.OrdinalIgnoreCase) ? d.SelectedPath : Path.Combine(d.SelectedPath, "KEYMIGO");
         };
         go.Click += delegate {
             try
             {
-                if (!Path.IsPathRooted(folder.Text.Trim())) throw new IOException("Vyber složku, kam se má KEYMIGO nainstalovat.");
+                if (!Path.IsPathRooted(folder.Text.Trim())) throw new IOException(Lang.T("Vyber složku, kam se má KEYMIGO nainstalovat."));
                 Install(folder.Text.Trim(), auto.IsChecked == true, desk.IsChecked == true); Start(have ? "--updated" : ""); w.Close();
             }
-            catch (UnauthorizedAccessException) { msg.Text = "Do téhle složky nejde zapisovat. Vyber jinou."; }
-            catch (Exception e) { msg.Text = "Nepovedlo se to: " + e.Message; }
+            catch (UnauthorizedAccessException) { msg.Text = Lang.T("Do téhle složky nejde zapisovat. Vyber jinou."); }
+            catch (Exception e) { msg.Text = Lang.T("Nepovedlo se to: ") + e.Message; }
         };
         return new Application().Run(w);
     }

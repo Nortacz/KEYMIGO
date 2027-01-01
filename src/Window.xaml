@@ -110,7 +110,8 @@
       <TextBlock x:Name="Links" DockPanel.Dock="Right" Foreground="#A3ACBD" FontSize="13" VerticalAlignment="Center" Margin="16,0,18,0"/>
       <StackPanel VerticalAlignment="Center"><TextBlock x:Name="Msg" TextWrapping="Wrap" Foreground="#A3ACBD" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
         <StackPanel Orientation="Horizontal" Margin="0,4,0,0"><Button x:Name="Version" FontSize="12" MinHeight="22" Padding="8,0" Margin="0,0,10,0" ToolTip="Kliknutím zjistíš, jestli je nová verze"/><TextBlock Text="by Jakub Linart" FontSize="12" Foreground="#8A93A5" VerticalAlignment="Center"/>
-          <CheckBox x:Name="Startup" Content="Spouštět s Windows" FontSize="12" Foreground="#D5DBE6" Margin="16,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/></StackPanel></StackPanel>
+          <CheckBox x:Name="Startup" Content="Spouštět s Windows" FontSize="12" Foreground="#D5DBE6" Margin="16,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
+          <Button x:Name="Language" Content="English" FontSize="12" MinHeight="22" Padding="8,0" Margin="16,0,0,0" ToolTip="Switch KEYMIGO to English"/></StackPanel></StackPanel>
     </DockPanel></Border>
 
     <Border DockPanel.Dock="Bottom" BorderBrush="#232934" BorderThickness="0,1,0,0" Padding="18,14"><StackPanel>
