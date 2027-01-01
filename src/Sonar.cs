@@ -54,6 +54,7 @@ public class Sonar
                 var now = Read();
                 Dictionary<string, int> t; HashSet<string> m;
                 lock (gate) { t = new Dictionary<string, int>(turns); m = new HashSet<string>(toggles); turns.Clear(); toggles.Clear(); }
+                m.IntersectWith(now.Keys); // a channel this Sonar does not have
                 foreach (var p in t)
                 {
                     double v = Step(now[p.Key].Volume, p.Value); PutVolume(p.Key, v);

@@ -20,6 +20,8 @@ public static class SelfTest
         Is(lights(false)[0] == 0x0000FF, "live microphone has its own colour");
         Is(lights(null)[0] == 0, "unknown microphone is dark");
         Is(lights(false)[1] == 0x00FF00, "own key colour beats the profile");
+        var hush = Settings.Parse("{\"Profiles\":[{\"Color\":1,\"Keys\":[{\"Type\":\"mute\",\"Target\":\"game\"},{\"Type\":\"mute\",\"Target\":\"aux\"},{\"Type\":\"mic\"},{}]}]}").Current;
+        Is(string.Join(",", hush.Keys.Take(4).Select(k => k.Mutes() ?? "-")) == "game,aux,chatCapture,-" && hush.Lights(k => k.Mutes() == "game").SequenceEqual(new[] { 0xFF0000, 255, 255, 255, 255, 255 }) && hush.Lights(k => k.Mutes() == null ? false : (bool?)null)[1] == 0, "each channel is muted by its own key, red only for the muted one");
         p.Keys[0].Pressed = 2; p.Keys[1].Pressed = 3; p.Keys[1].Name = p.Keys[2].Name = "on";
         Is(lights(true)[0] == 0x8000FF && lights(false)[1] == 0xFF5000, "a pressed key takes its other colour");
         Is(lights(false)[2] == 0x0000FF, "a pressed key without another colour stays");

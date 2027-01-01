@@ -25,6 +25,7 @@ by **Jakub Linart**
 - **Světla.** Každé tlačítko má vlastní barvu a umí ji po zmáčknutí změnit. Jas světel si nastavíš posuvníkem.
 - **Světelné efekty.** Místo barev tlačítek může v profilu běžet jeden z deseti efektů přes celý pad: vlna, duha, hvězdy, déšť, meteor a další. Vybereš si efekt i jeho rychlost.
 - **Mikrofon.** Zapíná se a vypíná jedním tlačítkem. Když je vypnutý, svítí červeně.
+- **Ztlumení jednoho kanálu.** Tlačítko ztlumí v Sonaru jen hru, Discord, hudbu nebo Aux a svítí červeně, dokud zvuk zase nezapneš.
 - **Kolečko.** Mění hlasitost MASTER v SteelSeries Sonar, nebo jen hry, Discordu či hudby. V každém profilu mu můžeš dát jiné příkazy: na otočení doleva, doprava a na zmáčknutí.
 - **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
 - **OBS Studio.** Spustí a zastaví nahrávání a přepíná scény. Tlačítko svítí červeně, jen když se opravdu nahrává.
@@ -69,7 +70,7 @@ V OBS otevři **Nástroje → Nastavení WebSocket serveru** a zaškrtni **Povol
 
 ## Co ještě není vyzkoušené
 
-Střih mezi dvěma kamerami funguje v opravdovém OBS, zbytek ovládání OBS prošel jen zkouškou s náhradním programem, který se jako OBS chová. Zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
+Střih mezi dvěma kamerami funguje v opravdovém OBS, zbytek ovládání OBS prošel jen zkouškou s náhradním programem, který se jako OBS chová. Ztlumení jednotlivých kanálů prošlo jen zkouškou s náhradou za Sonar. Zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
 
 ## Sestavení ze zdrojového kódu
 

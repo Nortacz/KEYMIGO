@@ -27,6 +27,7 @@ A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a kn
 - **Lights.** Every key has its own colour and can change it when pressed. A slider sets how bright the lights are.
 - **Light effects.** Instead of the colours of the keys, a profile can play one of ten effects across the whole pad: a wave, a rainbow, stars, rain, a meteor and more. You choose the effect and its speed.
 - **Microphone.** One key turns it on and off. When it is off, the key is red.
+- **Mute one channel.** A key silences only the game, Discord, music or Aux in Sonar and stays red until you turn the sound back on.
 - **Knob.** Changes the MASTER volume in SteelSeries Sonar, or only the game, Discord or music. In every profile you can give it other commands: one for turning left, one for turning right and one for pressing it.
 - **Sounds.** Laughter, applause, badumtsss, drum roll, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
 - **OBS Studio.** Starts and stops recording and switches scenes. The key turns red only when OBS is really recording.
@@ -71,7 +72,7 @@ In OBS open **Tools → WebSocket Server Settings** and tick **Enable WebSocket 
 
 ## Not tried yet
 
-Cutting between two cameras works in the real OBS, the rest of the OBS control has only been tested against a stand-in program that behaves like it. The sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
+Cutting between two cameras works in the real OBS, the rest of the OBS control has only been tested against a stand-in program that behaves like it. Muting single channels has only been tested against a stand-in for Sonar. The sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
 
 ## Building from source
 

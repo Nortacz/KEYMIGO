@@ -24,7 +24,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.9.0.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("1.9.1.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
@@ -33,13 +33,13 @@ public class Deck
 
     static readonly string Red = Palette.Hex(Palette.Red), White = Palette.Hex(Palette.White); // the volume is always white, whatever the profile
     const string Quiet = "#A3ACBD";
-    static readonly string[][] Channels = { new[]{"masters","MASTER"}, new[]{"game","Hra"}, new[]{"chatRender","Discord"}, new[]{"media","Hudba"} };
+    static readonly string[][] Channels = { new[]{"masters","MASTER"}, new[]{"game","Hra"}, new[]{"chatRender","Discord"}, new[]{"media","Hudba"}, new[]{"aux","Aux"} };
 
     readonly Window w; readonly Application app; readonly string file;
     readonly Pad pad; readonly Sonar sonar = new Sonar();
     readonly Forms.NotifyIcon tray = new Forms.NotifyIcon();
     readonly DispatcherTimer saver = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-    readonly Bubble sheet = new Bubble("KEYMIGO: tahák", true), bubble = new Bubble("KEYMIGO: bublina"); bool aboutMic; DateTime until; // what the bubble is about and when it goes away
+    readonly Bubble sheet = new Bubble("KEYMIGO: tahák", true), bubble = new Bubble("KEYMIGO: bublina"); string about = ""; DateTime until; // what the bubble is about and when it goes away
     DateTime turning; bool once; // see Turn
     readonly Button[] keys = new Button[9], crosses = new Button[9]; // numbered like Profile.Keys
     static readonly TimeSpan NapAfter = TimeSpan.FromMinutes(10); bool asleep;
@@ -169,6 +169,7 @@ public class Deck
         switch (k.Type)
         {
             case "mic": return "Mikrofon";
+            case "mute": return "Ztlumit: " + ChannelName(t);
             case "sheet": return "Tahák";
             case "rec": return "Nahrávat";
             case "pre": case "cam": { var now = obs.State; return (now == null ? null : now.Camera(t)) ?? "Kamera " + t; }
@@ -194,7 +195,8 @@ public class Deck
             new Group { Title = "Zvuk a Sonar", Icon = "\uE767", Items = new List<Item> {
                 new Item { Title = "Mikrofon", Sub = "Vypnutý svítí červeně", Icon = "\uE720", Type = "mic" },
                 Key("Hudba: přehrát / pauza", "\uE768", "MediaPlayPause"), Key("Hudba: další skladba", "\uE893", "MediaNextTrack"),
-                Knob("Kolečko: hra", "\uE7FC", "game"), Knob("Kolečko: Discord", "\uE8BD", "chatRender"), Knob("Kolečko: hudba", "\uE8D6", "media") } } };
+                Knob("Kolečko: hra", "\uE7FC", "game"), Knob("Kolečko: Discord", "\uE8BD", "chatRender"), Knob("Kolečko: hudba", "\uE8D6", "media"),
+                Mute("Ztlumit: hra", "Game", "game"), Mute("Ztlumit: Discord", "Chat", "chatRender"), Mute("Ztlumit: hudba", "Media", "media"), Mute("Ztlumit: aux", "Aux", "aux") } } };
         g.Add(new Group { Title = "Zvuky", Icon = "\uE8D6", Items = Sounds.Ours.Select(o => new Item { Title = o[1], Name = o[1], Icon = "\uE8D6", Type = "snd", Target = Path.Combine(SoundFolder, o[0] + ".mp3") }).Concat(new[] { new Item { Title = "Vlastní zvuk", Sub = "Vybereš ho ze souboru", Icon = "\uE8B7", Type = "snd" } }).ToList() });
         g.Add(new Group { Title = "Hry", Icon = "\uE7FC", Play = true, Items = Known.Shops(installed).Select(Launch).Concat(s.Games.Select(x => { var i = Launch(x); i.Title = x.Name; i.Game = x; return i; })).ToList() });
         foreach (var a in s.Apps)
@@ -216,13 +218,14 @@ public class Deck
     static Item Launch(AppEntry a) { return new Item { Title = "Spustit " + a.Name, Icon = Letter(a.Name), Type = "run", Target = a.Target, Name = a.Name }; }
     static Item Key(string title, string icon, string combo) { return new Item { Title = title, Name = title, Sub = combo.StartsWith("Media") ? "" : combo, Icon = icon, Type = "keys", Target = combo }; }
     static Item Knob(string title, string icon, string ch) { return new Item { Title = title, Name = title, Icon = icon, Type = "knob", Target = ch }; }
+    static Item Mute(string title, string inSonar, string ch) { return new Item { Title = title, Name = title, Sub = "Kanál " + inSonar + ", ztlumený svítí červeně", Icon = "\uE74F", Type = "mute", Target = ch }; }
     static string Letter(string n) { return n.Trim().Substring(0, 1).ToUpper(); }
 
     // ---- what the keys do ----
-    // While this window is in front, the first press picks the key for editing and the second one runs it. The microphone and cameras never wait.
+    // While this window is in front, the first press picks the key for editing and the second one runs it. Muting and cameras never wait.
     void FromPad(int i)
     {
-        bool live = s.Current.Keys[i].Type == "mic" || Camera(s.Current.Keys[i]), picked = i == sel;
+        bool live = s.Current.Keys[i].Mutes() != null || Camera(s.Current.Keys[i]), picked = i == sel;
         if (menu != null) menu.IsOpen = false;
         if (w.IsActive && !picked) Select(i);
         if (w.IsActive && Key().Type == "none") Menu(i);
@@ -245,9 +248,9 @@ public class Deck
             {
                 case "none": Say(Place(i) + " je prázdné. Vyber mu něco ze seznamu vpravo."); break;
                 case "sheet": if (!read) Cheat(6); break;
-                case "mic": Announce(true); sonar.ToggleMute("chatCapture"); if (sonar.State == null) Say("Mikrofon nejde přepnout, Sonar " + sonar.Status + ".", true); break;
-                case "knob": channel = channel == t ? "masters" : t; Say("Kolečko teď ovládá: " + ChannelName() + "."); Draw(); Announce(false); Tell(); break;
-                case "vol": Announce(false); if (t == "mute") sonar.ToggleMute(channel); else sonar.Turn(channel, t == "up" ? 1 : -1); break;
+                case "mic": case "mute": Announce(k.Mutes()); sonar.ToggleMute(k.Mutes()); if (sonar.State == null) Say((k.Type == "mic" ? "Mikrofon" : "Zvuk") + " nejde přepnout, Sonar " + sonar.Status + ".", true); break;
+                case "knob": channel = channel == t ? "masters" : t; Say("Kolečko teď ovládá: " + ChannelName() + "."); Draw(); Announce(channel); Tell(); break;
+                case "vol": Announce(channel); if (t == "mute") sonar.ToggleMute(channel); else sonar.Turn(channel, t == "up" ? 1 : -1); break;
                 case "prof": if (ProfileName(t) == null) Say("Tenhle profil už neexistuje. Vyber jiný dole.", true); else Go(t); break;
                 case "keys":
                     if (Combo.Parse(t) == null) Say("Tlačítku chybí zkratka. Nastav ji dole.", true);
@@ -269,7 +272,7 @@ public class Deck
     // over a game the window is hidden, so the bubble tells it too
     void Trouble(string title, string why) { Say(why); if (!w.IsActive) bubble.Show("\uE783", title, "", -1, Red, TimeSpan.FromSeconds(1.8)); }
     static bool Camera(Btn k) { return k.Type == "pre" || k.Type == "cam"; }
-    static bool Tracked(Btn k) { return Camera(k) || new[] { "mic", "knob", "snd", "rec", "scene" }.Contains(k.Type); } // their real state is known, so nothing is guessed from presses
+    static bool Tracked(Btn k) { return Camera(k) || new[] { "mic", "mute", "knob", "snd", "rec", "scene" }.Contains(k.Type); } // their real state is known, so nothing is guessed from presses
     bool? IsOn(Btn k)
     {
         if (k == shown) return shownOn;
@@ -277,8 +280,7 @@ public class Deck
         if (k.Type == "snd") return k.Target != "" && sounds.Playing == k.Target.Trim();
         var now = obs.State; if (Camera(k)) return now == null ? (bool?)null : now.Lit(k);
         if (k.Type == "rec" || k.Type == "scene") return now != null ? k.Type == "rec" ? now.Recording : now.Scene == k.Target.Trim() : obs.Status == Obs.Off ? false : (bool?)null;
-        if (k.Type != "mic") return lit.Contains(k);
-        return Muted;
+        return k.Mutes() == null ? lit.Contains(k) : Muted(k);
     }
     static void Run(string what) { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true, WorkingDirectory = File.Exists(what) ? Path.GetDirectoryName(what) : "" }); }
 
@@ -294,18 +296,19 @@ public class Deck
     }
 
     // the bubble waits for Sonar's answer, so it never shows the old volume
-    void Announce(bool mic) { aboutMic = mic; until = DateTime.UtcNow.AddSeconds(1.8); }
+    void Announce(string what) { about = what; until = DateTime.UtcNow.AddSeconds(1.8); }
     void Tell()
     {
         var left = until - DateTime.UtcNow; if (left <= TimeSpan.Zero) return;
-        var c = sonar.State == null ? null : sonar.State[aboutMic ? "chatCapture" : channel]; string title = aboutMic ? "Mikrofon" : ChannelName();
+        var c = Heard(about); bool mic = about == "chatCapture"; string title = mic ? "Mikrofon" : ChannelName(about);
         if (c == null) bubble.Show("\uE783", "Sonar neběží", "", -1, Red, left);
-        else if (aboutMic) bubble.Show(c.Muted ? "\uEC54" : "\uE720", title, c.Muted ? "vypnutý" : "zapnutý", -1, c.Muted ? Red : Palette.Hex(0), left);
+        else if (mic) bubble.Show(c.Muted ? "\uEC54" : "\uE720", title, c.Muted ? "vypnutý" : "zapnutý", -1, c.Muted ? Red : Palette.Hex(0), left);
         else bubble.Show(c.Muted ? "\uE74F" : "\uE767", title, c.Muted ? "ztlumeno" : Math.Round(c.Volume * 100) + " %", c.Volume, c.Muted ? Red : White, left);
     }
     static readonly int[] Wheel = { Profile.Down, Profile.Push, Profile.Up }; // as they stand in the window, from the left
     static string WheelName(Profile p) { return p.Turns(true) ? "Snímky" : "Vlastní"; }
-    string ChannelName() { return Channels.First(c => c[0] == channel)[1]; }
+    string ChannelName() { return ChannelName(channel); }
+    static string ChannelName(string ch) { return Channels.Where(c => c[0] == ch).Select(c => c[1]).FirstOrDefault() ?? ch; }
     void Go(string id) { s.Active = id; Save(); Select(sel); Library(); Say("Profil " + NameOf(s.Current) + "."); if (!w.IsActive) Cheat(3); }
 
     // the caps have no labels, so this shows the pad as it lies on the desk and what each key does
@@ -529,7 +532,7 @@ public class Deck
 
     void Put(Item i)
     {
-        var k = Key(); lit.Remove(k); if (Camera(k)) k.Color = -1; if (i.Type == "mic" || k.Type == "rec" || Camera(k)) k.Pressed = -1; if (i.Color >= 0) k.Color = i.Color; if (i.Pressed >= 0) { k.Pressed = i.Pressed; k.Blink = false; } k.Type = i.Type; k.Target = i.Target; k.Name = i.Name; Save(); Select(sel);
+        var k = Key(); lit.Remove(k); if (Camera(k)) k.Color = -1; if (i.Type == "mic" || i.Type == "mute" || k.Type == "rec" || Camera(k)) k.Pressed = -1; if (i.Color >= 0) k.Color = i.Color; if (i.Pressed >= 0) { k.Pressed = i.Pressed; k.Blink = false; } k.Type = i.Type; k.Target = i.Target; k.Name = i.Name; Save(); Select(sel);
         Say(Place(sel) + ": vloženo. " + i.Hint);
         if (i.Target == "" && F<StackPanel>("TargetWrap").IsVisible) { F<TextBox>("Target").Focus(); Say(i.Type == "keys" ? "Teď na velké klávesnici zmáčkni zkratku, která se má uložit." : i.Type == "snd" ? "Vyber dole zvuk ze souboru." : "Doplň dole, co se má otevřít."); }
     }
@@ -543,7 +546,7 @@ public class Deck
         F<TextBlock>("TargetLabel").Text = label; AutomationProperties.SetName(F<TextBox>("Target"), label);
         F<TextBox>("Target").IsReadOnly = k.Type == "keys"; F<TextBox>("Target").Text = k.Target; F<TextBox>("KeyName").Text = k.Name; F<TextBox>("ProfileName").Text = s.Current.Name;
         Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k)); F<FrameworkElement>("Colors").Visibility = i < 6 && s.Current.Effect == 0 ? Visibility.Visible : Visibility.Hidden; // the knob has no light, an effect no colours of keys
-        F<TextBlock>("PressedLabel").Text = k.Type == "mic" ? "Barva vypnutého mikrofonu" : k.Type == "rec" ? "Barva při nahrávání" : k.Type == "snd" ? "Barva, když zvuk hraje" : k.Type == "cam" ? "Barva ve vysílání" : k.Type == "pre" ? "Barva v předstřihu" : "Barva po zmáčknutí"; F<StackPanel>("PressedColors").Children[0].Visibility = k.Type == "mic" ? Visibility.Collapsed : Visibility.Visible;
+        F<TextBlock>("PressedLabel").Text = k.Type == "mic" ? "Barva vypnutého mikrofonu" : k.Type == "mute" ? "Barva ztlumeného zvuku" : k.Type == "rec" ? "Barva při nahrávání" : k.Type == "snd" ? "Barva, když zvuk hraje" : k.Type == "cam" ? "Barva ve vysílání" : k.Type == "pre" ? "Barva v předstřihu" : "Barva po zmáčknutí"; F<StackPanel>("PressedColors").Children[0].Visibility = k.Mutes() != null ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetColumn(F<StackPanel>("NameWrap"), target || k.Type == "prof" ? 2 : 0);
         filling = false; Draw();
     }
@@ -584,9 +587,14 @@ public class Deck
         s.Profiles.Add(p); s.Fix(); sel = 0; Go(p.Id);
     }
 
-    bool? Muted { get { var state = sonar.State; return state == null ? (bool?)null : state["chatCapture"].Muted; } }
-    string Label(Btn k) { bool? muted = k.Type == "mic" ? Muted : false; return NameOf(k) + (muted == true ? " vypnutý" : muted == null ? " (Sonar neběží)" : ""); }
-    FrameworkElement Sign(Btn k, double size) { return k.Type == "run" ? Picture(k.Target, NameOf(k), size) : Icon(IconOf(k, Muted == true), size); }
+    Sonar.Channel Heard(string ch) { var state = sonar.State; Sonar.Channel c; return state != null && state.TryGetValue(ch, out c) ? c : null; }
+    bool? Muted(Btn k) { var c = Heard(k.Mutes()); return c == null ? (bool?)null : c.Muted; }
+    string Label(Btn k)
+    {
+        string n = NameOf(k); bool? muted = k.Mutes() == null ? false : Muted(k); if (muted != true) return n + (muted == null ? " (Sonar neběží)" : "");
+        return k.Type == "mic" ? n + " vypnutý" : n.StartsWith("Ztlumit:") ? "Ztlumeno:" + n.Substring(8) : n + " (ztlumeno)";
+    }
+    FrameworkElement Sign(Btn k, double size) { return k.Type == "run" ? Picture(k.Target, NameOf(k), size) : Icon(IconOf(k, k.Mutes() != null && Muted(k) == true), size); }
     // what is written on a key, in the window and on the cheat sheet
     FrameworkElement Face(int i)
     {
@@ -621,7 +629,7 @@ public class Deck
         var to = F<WrapPanel>("To"); to.Children.Clear();
         foreach (var x in s.Profiles) { var y = x; to.Children.Add(ProfilePill(x, "to", x.Id == Key().Target, () => { Key().Target = y.Id; Changed(); })); }
         Mark("KeyColors", Key().Color);
-        int after = Key().Type == "mic" && Key().Pressed < 0 ? Palette.Red : Key().Pressed; Mark("PressedColors", after);
+        int after = Key().Mutes() != null && Key().Pressed < 0 ? Palette.Red : Key().Pressed; Mark("PressedColors", after);
         F<CheckBox>("Blink").IsChecked = Key().Blink; F<CheckBox>("Blink").IsEnabled = after >= 0;
         Mark("ProfileColors", p.Color);
         F<Button>("Effect").Content = Pad.Effects[p.Effect]; foreach (RadioButton b in F<WrapPanel>("EffectList").Children) b.IsChecked = (int)b.Tag == p.Effect;
@@ -759,7 +767,7 @@ public class Deck
     }
     static string IconOf(Btn k, bool red)
     {
-        switch (k.Type) { case "none": return "\uE710"; case "mic": return red ? "\uEC54" : "\uE720"; case "dir": return "\uE8B7"; case "web": return "\uE774"; case "prof": return "\uE8AB"; case "knob": return "\uE767"; case "vol": return k.Target == "mute" ? "\uE74F" : "\uE767"; case "sheet": return "\uE897"; case "snd": return "\uE8D6"; case "rec": return "\uE7C8"; case "scene": return "\uE8A9"; case "pre": case "cam": return "\uE714"; case "run": return k.Name.Trim() == "" ? "\uE768" : Letter(k.Name); default: return "\uE765"; }
+        switch (k.Type) { case "none": return "\uE710"; case "mic": return red ? "\uEC54" : "\uE720"; case "dir": return "\uE8B7"; case "web": return "\uE774"; case "prof": return "\uE8AB"; case "knob": return "\uE767"; case "mute": return red ? "\uE74F" : "\uE767"; case "vol": return k.Target == "mute" ? "\uE74F" : "\uE767"; case "sheet": return "\uE897"; case "snd": return "\uE8D6"; case "rec": return "\uE7C8"; case "scene": return "\uE8A9"; case "pre": case "cam": return "\uE714"; case "run": return k.Name.Trim() == "" ? "\uE768" : Letter(k.Name); default: return "\uE765"; }
     }
     // one character from the Windows icon font, or a letter badge for programs
     public static FrameworkElement Icon(string g, double size)

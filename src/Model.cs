@@ -9,10 +9,12 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Input;
 
-// Type: none, run (program), dir (folder), web, keys (shortcut), prof (profile id), mic, knob (Sonar channel), vol (up, down or mute, for the knob), sheet, snd (sound file), rec (OBS recording), scene (OBS scene), pre and cam (number of a camera in OBS to put into preview, to cut to)
+// Type: none, run (program), dir (folder), web, keys (shortcut), prof (profile id), mic, mute (Sonar channel to silence), knob (Sonar channel), vol (up, down or mute, for the knob), sheet, snd (sound file), rec (OBS recording), scene (OBS scene), pre and cam (number of a camera in OBS to put into preview, to cut to)
 public class Btn { public string Type = "none"; public string Target = ""; public string Name = ""; public int Color = -1;
-    // colour after a press, -1 = no change (red for the microphone); Blink = only for a moment, otherwise until the next press
-    public int Pressed = -1; public bool Blink; }
+    // colour after a press, -1 = no change (red for what gets muted); Blink = only for a moment, otherwise until the next press
+    public int Pressed = -1; public bool Blink;
+    public string Mutes() { return Type == "mic" ? "chatCapture" : Type == "mute" ? Target : null; } // Sonar channel this key silences, null = none
+}
 
 public class Profile
 {
@@ -32,7 +34,7 @@ public class Profile
     // palette colour of a key; on = its state after a press, null = nobody knows it, so it stays dark
     public int Shade(Btn k, bool? on)
     {
-        int pressed = k.Pressed < 0 && k.Type == "mic" ? Palette.Red : k.Pressed;
+        int pressed = k.Pressed < 0 && k.Mutes() != null ? Palette.Red : k.Pressed;
         return on == null ? Palette.Off : on.Value && pressed >= 0 ? pressed : k.Color < 0 ? Color : k.Color;
     }
     public int[] Lights(Func<Btn, bool?> on) { return Keys.Take(6).Select(k => Palette.Light(Shade(k, on(k)))).ToArray(); }
