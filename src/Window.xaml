@@ -125,6 +125,9 @@
         <StackPanel x:Name="ToWrap" Visibility="Collapsed"><TextBlock Text="Na který profil" Style="{StaticResource Lab}"/><WrapPanel x:Name="To"/></StackPanel>
         <TextBlock x:Name="Empty" Text="Klikni na tlačítko a vyber, co má dělat. Nebo na něj přetáhni program, složku či odkaz, třeba z plochy." TextWrapping="Wrap" Foreground="#A3ACBD" VerticalAlignment="Center"/>
         <StackPanel x:Name="NameWrap" Grid.Column="2"><TextBlock Text="Vlastní název" Style="{StaticResource Lab}"/><TextBox x:Name="KeyName" MaxLength="60" AutomationProperties.Name="Vlastní název"/></StackPanel>
+        <StackPanel x:Name="DirectWrap" Grid.Column="2" Visibility="Collapsed"><CheckBox x:Name="Direct" Content="Zablikat, když přijde přímá zpráva" ToolTip="Jen zprávy od jednotlivých lidí, kanály nikdy" Foreground="#D5DBE6" FontSize="13" Margin="0,0,0,5" VerticalContentAlignment="Center"/>
+          <DockPanel x:Name="DirectApp"><Button x:Name="DirectHelp" DockPanel.Dock="Right" Content="Návod" Margin="8,0,0,0" ToolTip="Jak si v Discordu založit vlastní aplikaci"/><Grid><TextBox x:Name="DiscordApp" MaxLength="40" AutomationProperties.Name="Client ID tvojí aplikace v Discordu"/>
+            <TextBlock x:Name="DirectHint" Text="Client ID tvojí aplikace v Discordu" Foreground="#8A93A5" FontSize="13" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/></Grid></DockPanel></StackPanel>
       </Grid>
       <WrapPanel x:Name="Colors" Margin="0,12,0,0">
         <StackPanel Margin="0,0,28,0"><TextBlock Text="Barva tlačítka" Style="{StaticResource Lab}"/><StackPanel x:Name="KeyColors" Orientation="Horizontal"/></StackPanel>

@@ -44,7 +44,7 @@ public class AppEntry { public string Name; public string Target; }
 
 public static class Palette
 {
-    public const int Blue = 1, White = 4, Off = 5, Red = 6; // red is offered only as the colour after a press
+    public const int Blue = 1, Purple = 2, White = 4, Off = 5, Red = 6; // red is offered only as the colour after a press
     public static readonly int[] All = { Red, 3, 0, Blue, 2, White }; // how a light effect looks on the screen
     public static readonly string[] Names = { "Zelená", "Modrá", "Fialová", "Oranžová", "Bílá", "Zhasnuto", "Červená" };
     static readonly string[] Screen = { "#3DEB7C", "#3F7BFF", "#B06BFF", "#FFA033", "#C9D0DC", "#303745", "#FF4655" };
@@ -87,7 +87,8 @@ public class Settings
     public List<string> Offered = new List<string>(); // programs put into the list by themselves; what the user removes must not come back
     public bool KnobReversed;
     public const int Logos = 4; public int Logo = 2; // which colours of the logo
-    public int Bright = 100; public bool Nap; // Nap = dark while nobody is at the computer, only for those who ask for it
+    public int Bright = 100; public bool Direct; public string DiscordApp = ""; // the Discord key blinks for a direct message, through the user's own application
+    public bool Nap; // Nap = dark while nobody is at the computer, only for those who ask for it
     [ScriptIgnore] public string Rescued; // day of the backup used instead of an unreadable file
 
     [ScriptIgnore] public Profile Current { get { return Profiles.FirstOrDefault(p => p.Id == Active) ?? Profiles[0]; } }
@@ -123,7 +124,7 @@ public class Settings
         Apps = (Apps ?? new List<AppEntry>()).Where(a => a != null && !string.IsNullOrEmpty(a.Name) && !string.IsNullOrEmpty(a.Target)).ToList();
         Games = (Games ?? new List<AppEntry>()).Where(a => a != null && !string.IsNullOrEmpty(a.Name) && !string.IsNullOrEmpty(a.Target)).ToList();
         Offered = Offered ?? new List<string>();
-        if (Logo < 0 || Logo >= Logos) Logo = 2; if (Bright < 20 || Bright > 100) Bright = 100;
+        if (Logo < 0 || Logo >= Logos) Logo = 2; if (Bright < 20 || Bright > 100) Bright = 100; if (!Discord.Valid(DiscordApp)) DiscordApp = "";
         foreach (var p in Profiles)
         {
             p.Id = p.Id ?? Guid.NewGuid().ToString("N"); p.Name = p.Name ?? "";

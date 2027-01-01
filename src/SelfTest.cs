@@ -39,10 +39,12 @@ public static class SelfTest
         Is(Setup.VersionOf(System.Reflection.Assembly.GetExecutingAssembly().Location) == Setup.Mine && Setup.VersionOf(@"C:\Windows\explorer.exe") == null && !Setup.IsInstaller, "the version is readable from the file, other programs are refused");
         string tag = "https://github.com/Nortacz/KEYMIGO/releases/tag/v";
         Is(Setup.Tag(tag + "1.9.0") == new Version(1, 9, 0, 0) && Setup.Tag(tag + "1.10.0") > Setup.Tag(tag + "1.9.9") && Setup.Tag(tag + "beta") == null && Setup.Tag("https://example.com/releases/tag/v9.0.0") == null && Setup.Tag(null) == null, "the version on GitHub is read, anything else is refused");
+        Is(Setup.Show(new Version(1, 9, 1, 0)) == "1.9.1" && Setup.Show(new Version(1, 9, 1, 2)) == "1.9.1.2", "a trial version shows all its numbers");
         string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), profile = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         Is(Setup.Data(programs + @"\KEYMIGO\") == profile + @"\KEYMIGO" && Setup.Data(@"D:\Hry\KEYMIGO") == @"D:\Hry\KEYMIGO" && Setup.Data(programs + @" jine\KEYMIGO") == programs + @" jine\KEYMIGO" && Setup.Copy(@"D:\Hry\KEYMIGO") == 1, "in Program Files the settings live in the user's folder, elsewhere next to the app");
         var moved = read("{\"Keys\":[{\"Type\":\"snd\",\"Target\":\"Q:\\\\pryc\\\\explorer.exe\"},{\"Type\":\"snd\",\"Target\":\"Q:\\\\pryc\\\\neni.mp3\"}]}"); moved.FindSounds(@"C:\Windows");
         Is(moved.Current.Keys[0].Target == @"C:\Windows\explorer.exe" && moved.Current.Keys[1].Target == @"Q:\pryc\neni.mp3", "sounds are found again after moving, unknown ones are left alone");
+        Is(Deck.Glow(0) == 0 && Deck.Glow(0.4) == 40 && Deck.Glow(0.9) == 100 && Deck.Glow(1.7) == 100 && Deck.Glow(2) == 70 && Deck.Glow(2.45) == 0 && Deck.Glow(8.75) == 100 && Deck.Glow(10) == -1, "four slow breaths in ten seconds, then red");
         Is(Palette.Dim(0xFF5000, 100) == 0xFF5000 && Palette.Dim(0xFFFFFF, 50) == 0x373737 && Palette.Dim(0x00FF00, 20) == 0x000700, "brightness of the whole pad");
         Is(Pad.KeyFrame(7, 0x6B).SequenceEqual(new byte[] { 16, 7, 28, 0, 0, 0, 0, 32, 0, 0x6B, 0 }), "key frame");
         Is(Pad.ColorFrame(9, 0xFF8001).SequenceEqual(new byte[] { 20, 3, 27, 0, 0, 0, 0, 255, 128, 1 }), "colour frame");
@@ -77,6 +79,8 @@ public static class SelfTest
         var quiet = Enumerable.Range(0, 4800).Select(i => (short)(500 * Math.Sin(i / 8.0))).ToArray(); var loud = quiet.Select(v => (short)(v * 60)).ToArray(); Sounds.Level(quiet); Sounds.Level(loud);
         Is(Math.Abs(quiet.Max(v => (int)v) - loud.Max(v => (int)v)) < 900 && loud.Max(v => (int)v) < 7000, "quiet and loud sounds come out about the same");
 
+        Is(Discord.Is(new Btn { Type = "run", Target = @"shell:AppsFolder\com.squirrel.Discord.Discord" }) && !Discord.Is(new Btn { Type = "run", Target = "firefox" }) && !Discord.Is(new Btn { Type = "mute", Target = "chatRender", Name = "Discord" }) && !Settings.Parse("{\"Profiles\":[{}]}").Direct, "only the key that starts Discord can blink for a message, and only when asked to");
+        Is(Discord.Valid("123456789012345678") && !Discord.Valid("") && !Discord.Valid(null) && !Discord.Valid("12345678901234567&a=1") && !Discord.Valid("1234567890") && Settings.Parse("{\"Profiles\":[{}],\"DiscordApp\":\"x\"}").DiscordApp == "", "only a number can be the user's Discord application");
         string own = Path.Combine(Path.GetTempPath(), "keymigo-test-" + Guid.NewGuid().ToString("N")), f = Path.Combine(own, "nastaveni.json"); Directory.CreateDirectory(own);
         try
         {

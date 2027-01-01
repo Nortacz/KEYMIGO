@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $out = Join-Path $PSScriptRoot 'KEYMIGO.exe'
-$refs = 'System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.Extensions.dll','Microsoft.CSharp.dll','System.Xaml.dll',
+$refs = 'System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.Extensions.dll','System.Security.dll','Microsoft.CSharp.dll','System.Xaml.dll',
         'WPF\WindowsBase.dll','WPF\PresentationCore.dll','WPF\PresentationFramework.dll' | ForEach-Object { "/r:$fw\$_" }
 & "$fw\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$out" "/res:$PSScriptRoot\src\Window.xaml,Window.xaml" "/res:$PSScriptRoot\src\Setup.xaml,Setup.xaml" (0..3 | ForEach-Object { "/res:$PSScriptRoot\src\logo$_.ico,logo$_.ico" }) (Get-ChildItem "$PSScriptRoot\src\zvuky\*.mp3" | ForEach-Object { "/res:$($_.FullName),$($_.Name)" }) "/win32icon:$PSScriptRoot\src\logo2.ico" $refs "$PSScriptRoot\src\*.cs"
 if ($LASTEXITCODE) { exit 1 }

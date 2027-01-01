@@ -42,6 +42,7 @@ public static class Setup
 
     // ---- updates ----
     // new versions are looked for in the folder this one was installed from
+    public static string Show(Version v) { return v.ToString(v.Revision > 0 ? 4 : 3); } // the fourth number only for trial versions
     public static string Source
     {
         get { string here = Path.GetDirectoryName(Me); return Path.Combine(Same(Installed, here) ? Saved(Uninstaller, "InstallSource") ?? here : Path.Combine(here, "instalacka"), "KEYMIGO-Setup.exe"); }
@@ -170,12 +171,12 @@ public static class Setup
         var w = (Window)Load("Setup.xaml"); w.Resources = ((Window)Load("Window.xaml")).Resources; // same look as the app
         Func<string, object> f = w.FindName; var folder = (TextBox)f("Folder"); var auto = (CheckBox)f("Startup"); var desk = (CheckBox)f("Desktop"); var go = (Button)f("Go"); var msg = (TextBlock)f("Msg");
         using (var x = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo2.ico")) { var sizes = BitmapDecoder.Create(x, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames; w.Icon = sizes[0]; ((Image)f("Logo")).Source = sizes.OrderBy(i => i.PixelWidth).Last(); }
-        ((TextBlock)f("Version")).Text = "Verze " + Mine.ToString(3);
+        ((TextBlock)f("Version")).Text = "Verze " + Show(Mine);
         string dir = Installed; bool have = dir != null && File.Exists(Path.Combine(dir, "KEYMIGO.exe")); folder.Text = dir ?? Default;
         if (have)
         {
             Version old = VersionOf(Path.Combine(dir, "KEYMIGO.exe")); ((FrameworkElement)f("FolderWrap")).Visibility = Visibility.Collapsed; auto.IsChecked = StartsWithWindows; desk.IsChecked = File.Exists(Desktop);
-            msg.Text = "Teď máš verzi " + (old == null ? "?" : old.ToString(3)) + ". Tlačítka, barvy a profily zůstanou."; go.Content = old != null && old < Mine ? "Aktualizovat" : "Nainstalovat znovu";
+            msg.Text = "Teď máš verzi " + (old == null ? "?" : Show(old)) + ". Tlačítka, barvy a profily zůstanou."; go.Content = old != null && old < Mine ? "Aktualizovat" : "Nainstalovat znovu";
         }
         ((Button)f("Browse")).Click += delegate {
             using (var d = new Forms.FolderBrowserDialog { SelectedPath = folder.Text, Description = "Kam KEYMIGO nainstalovat?" })

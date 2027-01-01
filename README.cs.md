@@ -30,6 +30,7 @@ by **Jakub Linart**
 - **Zvuky.** Smích, potlesk, badumtsss, víření bubnů, píšťala, klakson a tvoje vlastní soubory. Přes Sonar je uslyší i ostatní v hovoru nebo ve streamu.
 - **OBS Studio.** Spustí a zastaví nahrávání a přepíná scény. Tlačítko svítí červeně, jen když se opravdu nahrává.
 - **Kamery v OBS.** Tlačítka jako na malém střihačském pultu: jedním dáš kameru do předstřihu (zelená), druhým na ni hned střihneš (červená ve vysílání). Kamery 1 až 3 jsou první tři scény v seznamu OBS.
+- **Zprávy na Discordu.** Když ti někdo napíše přímo, tlačítko Discordu pomalu bliká, dokud se na něj nepodíváš. Kanály ho nerozblikají. Nejdřív je potřeba [krátké nastavení](#propojení-s-discordem).
 - **Tahák.** Na obrazovce ukáže, co které tlačítko dělá.
 - **Zálohy.** Nastavení se zálohuje samo a poslední změnu vrátíš přes Ctrl + Z.
 
@@ -61,16 +62,33 @@ V Discordu i v OBS nastav jako mikrofon **SteelSeries Sonar - Microphone**. Kdy�
 
 V OBS otevři **Nástroje → Nastavení WebSocket serveru** a zaškrtni **Povolit WebSocketový server**. Heslo nikam nepřepisuješ, KEYMIGO si ho přečte z nastavení OBS v tomhle počítači a nikam ho neukládá.
 
+## Propojení s Discordem
+
+Tlačítko, které spouští Discord, umí upozornit na přímou zprávu. Deset vteřin pomalu bliká svojí barvou, pak půl minuty svítí červeně, a tak pořád dokola, dokud Discord neotevřeš. Funguje to, i když je Discord jen schovaný u hodin. Zprávy v kanálech a ve skupinách nechává být.
+
+Discord k tomu pustí jen aplikaci, kterou si u něj sám založíš. Stačí to udělat jednou:
+
+1. Otevři [Discord Developer Portal](https://discord.com/developers/applications) a přihlas se. Kdyby ti ukázal dotazník, můžeš ho přeskočit.
+2. Klikni na **New Application**, pojmenuj ji třeba KEYMIGO a potvrď.
+3. Vlevo otevři **OAuth2**, zapni **Public Client**, do **Redirects** přidej `http://localhost` a ulož změny.
+4. Na stejné stránce zkopíruj **Client ID**. **Client Secret** KEYMIGO nepotřebuje, nikomu ho nedávej.
+5. V KEYMIGO klikni na tlačítko Discordu, dole zaškrtni **Zablikat, když přijde přímá zpráva** a vlož Client ID do políčka.
+6. Discord se zeptá, jestli to povoluješ. Potvrď to v jeho okně a vpravo dole v KEYMIGO se objeví **Discord: připojeno**.
+
+Když se to nepřipojí, zkontroluj krok 3 a pak volbu v KEYMIGO odškrtni a znovu zaškrtni.
+
+Discord posílá s oznámením i text zprávy. KEYMIGO ho nikam neukládá ani neposílá, zajímá ho jen to, že přišla přímá zpráva. Povolení leží zašifrované v tvém počítači a smaže se, když volbu odškrtneš.
+
 ## Co dělá s padem a s počítačem
 
 - Pad má vlastní paměť na profily. KEYMIGO používá jen poslední, šestý, a prvních pět nechá být.
 - Když aplikaci ukončíš, vrátí padu původní světla i profil.
-- Když otevřeš jeho okno, zeptá se GitHubu, jestli je novější verze. Jinak se na internet nepřipojuje a nic o tobě nikam neposílá. Mluví jen se Sonarem a OBS přímo v počítači.
+- Když otevřeš jeho okno, zeptá se GitHubu, jestli je novější verze. Když zapneš upozornění na zprávy, obnovuje si na internetu povolení od Discordu. Jinak se na internet nepřipojuje a nic o tobě nikam neposílá. Mluví jen se Sonarem, OBS a Discordem přímo v počítači.
 - Nastavení leží v souboru `nastaveni.json` ve složce `%LOCALAPPDATA%\KEYMIGO`, nebo vedle aplikace, když ji nainstaluješ mimo Program Files. Odinstalace ho tam nechá.
 
 ## Co ještě není vyzkoušené
 
-Střih mezi dvěma kamerami funguje v opravdovém OBS, zbytek ovládání OBS prošel jen zkouškou s náhradním programem, který se jako OBS chová. Ztlumení jednotlivých kanálů prošlo jen zkouškou s náhradou za Sonar. Zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
+Střih mezi dvěma kamerami funguje v opravdovém OBS, zbytek ovládání OBS prošel jen zkouškou s náhradním programem, který se jako OBS chová. Zvuky nebyly vyzkoušené v opravdovém hovoru na Discordu. Když něco zlobí, napiš to do [Issues](../../issues).
 
 ## Sestavení ze zdrojového kódu
 

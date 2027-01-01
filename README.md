@@ -32,6 +32,7 @@ A Windows app that turns the inexpensive **HCY-K006** macro pad (6 keys and a kn
 - **Sounds.** Laughter, applause, badumtsss, drum roll, slide whistle, horn and your own files. Through Sonar, others hear them in a call or on a stream too.
 - **OBS Studio.** Starts and stops recording and switches scenes. The key turns red only when OBS is really recording.
 - **Cameras in OBS.** Keys for a small vision mixer: one press puts a camera in preview (green), another cuts to it at once (red on air). Cameras 1 to 3 are the first three scenes in the OBS list.
+- **Discord messages.** When somebody writes to you directly, the Discord key slowly pulses until you look. Channels never set it off. It needs a [short setup](#connecting-discord) first.
 - **Cheat sheet.** Shows on screen what each key does.
 - **Backups.** Settings are backed up automatically and Ctrl + Z takes back the last change.
 
@@ -63,16 +64,33 @@ In Discord and in OBS, choose **SteelSeries Sonar - Microphone** as the micropho
 
 In OBS open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server**. You don't copy the password anywhere: KEYMIGO reads it from the OBS settings on the same computer and never stores it.
 
+## Connecting Discord
+
+The key that starts Discord can tell you about a direct message. It slowly pulses in its own colour for ten seconds, stays red for half a minute, and repeats that until you open Discord. It works even when Discord is only hidden by the clock. Messages in channels and groups are left alone.
+
+Discord allows this only to an application you create there yourself. You do it once:
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and sign in. If it shows a questionnaire, you can skip it.
+2. Click **New Application**, name it KEYMIGO for example, and confirm.
+3. Open **OAuth2** on the left, turn on **Public Client**, add `http://localhost` to **Redirects** and save.
+4. Copy the **Client ID** from the same page. KEYMIGO does not need the **Client Secret**, so don't give it to anyone.
+5. In KEYMIGO click the Discord key, tick **Zablikat, když přijde přímá zpráva** (Blink when a direct message comes) at the bottom and paste the Client ID into the box.
+6. Discord asks whether you allow it. Confirm in its window, and **Discord: připojeno** (connected) appears at the bottom right of KEYMIGO.
+
+If it does not connect, check step 3, then untick the option in KEYMIGO and tick it again.
+
+Discord sends the text of the message along with the notification. KEYMIGO does not store it or send it anywhere, it only cares that a direct message came. The permission is stored encrypted on your computer and is deleted when you untick the option.
+
 ## What it does to the pad and your computer
 
 - The pad has its own memory for profiles. KEYMIGO uses only the last one, the sixth, and leaves the first five alone.
 - When you quit the app, it gives the pad its original lights and profile back.
-- When you open its window, it asks GitHub whether there is a newer version. Otherwise it does not connect to the internet, and it sends nothing about you anywhere. It talks only to Sonar and OBS on the same computer.
+- When you open its window, it asks GitHub whether there is a newer version. If you turn on the alert for messages, it renews its permission from Discord online. Otherwise it does not connect to the internet, and it sends nothing about you anywhere. It talks only to Sonar, OBS and Discord on the same computer.
 - Settings are in `nastaveni.json` in `%LOCALAPPDATA%\KEYMIGO`, or next to the app if you installed it outside Program Files. Uninstalling leaves the file there.
 
 ## Not tried yet
 
-Cutting between two cameras works in the real OBS, the rest of the OBS control has only been tested against a stand-in program that behaves like it. Muting single channels has only been tested against a stand-in for Sonar. The sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
+Cutting between two cameras works in the real OBS, the rest of the OBS control has only been tested against a stand-in program that behaves like it. The sounds have not been tried in a real Discord call. If something misbehaves, write it in [Issues](../../issues).
 
 ## Building from source
 

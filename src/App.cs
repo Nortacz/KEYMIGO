@@ -24,7 +24,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("KEYMIGO")]
 [assembly: AssemblyProduct("KEYMIGO")]
 [assembly: AssemblyCompany("Jakub Linart")]
-[assembly: AssemblyVersion("1.9.1.0")] // raise this, build, and every installed KEYMIGO offers the update
+[assembly: AssemblyVersion("2.0.0.0")] // raise this, build, and every installed KEYMIGO offers the update
 
 public class Deck
 {
@@ -53,6 +53,7 @@ public class Deck
 
     static readonly string SoundFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "zvuky"); // next to the program
     readonly Obs obs = new Obs(Obs.Settings); string scenes = ""; readonly Sounds sounds = new Sounds();
+    Discord discord; bool unread; int glow; DateTime wave; readonly DispatcherTimer pulse = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) }; // a direct message waits; see Pulse
 
     T F<T>(string name) where T : class { return (T)w.FindName(name); }
 
@@ -74,8 +75,8 @@ public class Deck
         if (trouble != null) Say("Zvuky se nepodařilo připravit: " + trouble, true);
         if (s.Rescued != null) { Say("Nastavení se nedalo přečíst, vrátil jsem zálohu z " + s.Rescued + ".", true); SaveNow(); }
         if (Settings.Backups(file).Count == 0) Backup(); Save();
-        var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; watch.Tick += delegate { if (Asleep() != asleep) Draw(); }; watch.Start();
-        pad.Start(); sonar.Start(); obs.Start();
+        var watch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; watch.Tick += delegate { if (Asleep() != asleep) Draw(); }; watch.Start(); pulse.Tick += delegate { Pulse(); };
+        pad.Start(); sonar.Start(); obs.Start(); Listen();
     }
 
     public void Open() { Newer(false); Look(false); games = Games.Installed(); w.Show(); if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); }
@@ -111,8 +112,8 @@ public class Deck
     }
 
     void Save() { saver.Stop(); saver.Start(); }
-    // switching profiles is not a change to take back
-    string Content() { string a = s.Active; s.Active = ""; try { return s.Json(); } finally { s.Active = a; } }
+    // switching profiles is not a change to take back, and neither is the connection to Discord
+    string Content() { string a = s.Active, d = s.DiscordApp; bool on = s.Direct; s.Active = s.DiscordApp = ""; s.Direct = false; try { return s.Json(); } finally { s.Active = a; s.DiscordApp = d; s.Direct = on; } }
     void Undo()
     {
         SaveNow(); if (past.Count == 0) return;
@@ -123,7 +124,7 @@ public class Deck
     {
         var js = new System.Web.Script.Serialization.JavaScriptSerializer();
         var now = s.Profiles.Select(js.Serialize).ToList(); var changed = back.Profiles.FirstOrDefault(p => !now.Contains(js.Serialize(p))); // show the profile where something comes back
-        back.Active = changed != null ? changed.Id : s.Active; s = back; s.Active = s.Current.Id; lit.Clear();
+        back.Active = changed != null ? changed.Id : s.Active; back.Direct = s.Direct; back.DiscordApp = s.DiscordApp; s = back; s.Active = s.Current.Id; lit.Clear();
         Brand(); Library(); Select(key);
     }
 
@@ -282,6 +283,50 @@ public class Deck
         if (k.Type == "rec" || k.Type == "scene") return now != null ? k.Type == "rec" ? now.Recording : now.Scene == k.Target.Trim() : obs.Status == Obs.Off ? false : (bool?)null;
         return k.Mutes() == null ? lit.Contains(k) : Muted(k);
     }
+
+    // ---- direct messages in Discord ----
+    const string AskDiscord = "Kdyby se Discord zeptal, jestli to KEYMIGO smí vědět, potvrď to v jeho okně.";
+    void Listen()
+    {
+        if (discord != null) discord.Stop(); discord = null; unread = false; if (!s.Direct || s.DiscordApp == "") return;
+        var d = discord = new Discord(s.DiscordApp, Path.Combine(Path.GetDirectoryName(file), "discord.klic"));
+        d.Changed += () => w.Dispatcher.BeginInvoke(new Action(Links)); d.Came += type => w.Dispatcher.BeginInvoke(new Action(() => { if (d == discord && type == Discord.Person) Message(); })); d.Start();
+    }
+    // ten seconds of slow breathing in the key's own colour, half a minute of red, and the same again until Discord is in front.
+    // Few steps on purpose, and none with nobody at the computer: the pad seems to save every colour for good (a write takes it
+    // 7 ms each time, a question 2), and nobody knows how many it bears. This is 25 writes a round, a smooth one would be 80.
+    void Message() { if (unread || Front("Discord")) return; unread = true; glow = 0; wave = DateTime.UtcNow; Draw(); pulse.Start(); }
+    void Pulse()
+    {
+        if (!unread || Front("Discord")) { unread = false; pulse.Stop(); Draw(); return; }
+        if (DateTime.UtcNow > wave.AddSeconds(40) && !Away()) wave = DateTime.UtcNow;
+        int was = glow; glow = Glow((DateTime.UtcNow - wave).TotalSeconds); if (glow == was) return;
+        if (glow < 0 || was < 0) Draw(); else Lights(); // the window does not breathe
+    }
+    // brightness in percent: four breaths, each with a whole second of full light; -1 = red
+    public static int Glow(double seconds)
+    {
+        double t = seconds % 2.5; t = Math.Min(t, 2.6 - t); return seconds >= 10 ? -1 : t < 0.3 ? 0 : t < 0.55 ? 40 : t < 0.8 ? 70 : 100;
+    }
+    int Tint(Btn k)
+    {
+        int own = s.Current.Shade(k, IsOn(k)); if (!unread || !Discord.Is(k)) return own;
+        return glow < 0 ? Palette.Red : Palette.Light(own) == 0 ? Palette.Purple : own; // a dark key has nothing to breathe with
+    }
+    void Lights()
+    {
+        var p = s.Current; pad.Show(p.Effect > 0 && !asleep ? new[] { p.Effect, (s.Bright + 24) / 25, p.Speed }
+            : p.Keys.Take(6).Select(k => asleep ? 0 : Palette.Dim(Palette.Light(Tint(k)), unread && glow >= 0 && Discord.Is(k) ? s.Bright * glow / 100 : s.Bright)).ToArray());
+    }
+    static IntPtr front; static string owner; // finding the program of a window is slow, so only when the window changes
+    static bool Front(string program)
+    {
+        var h = GetForegroundWindow(); if (h != front) { int id; GetWindowThreadProcessId(h, out id); front = h; try { owner = Process.GetProcessById(id).ProcessName; } catch (Exception) { owner = ""; front = IntPtr.Zero; } }
+        return program.Equals(owner, StringComparison.OrdinalIgnoreCase);
+    }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int id);
+
     static void Run(string what) { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true, WorkingDirectory = File.Exists(what) ? Path.GetDirectoryName(what) : "" }); }
 
     // volume and shortcuts go with every step; opening a program or switching a profile happens once, until the knob rests for a moment
@@ -328,7 +373,7 @@ public class Deck
         var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Rows = 2 }; TextElement.SetFontSize(grid, 15); all.Children.Add(grid);
         for (int i = 0; i < 6; i++)
         {
-            string color = Palette.Hex(p.Shade(p.Keys[i], IsOn(p.Keys[i])));
+            string color = Palette.Hex(Tint(p.Keys[i]));
             grid.Children.Add(new Border { Margin = new Thickness(6), Padding = new Thickness(11, 10, 11, 8), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5, 1.5, 1.5, 5), BorderBrush = Paint(color), Background = Paint(color, 0.22), Opacity = p.Keys[i].Type == "none" ? 0.5 : 1, Child = Face(i) });
         }
         return all;
@@ -418,6 +463,16 @@ public class Deck
         On("Version", () => Newer(true)); w.Activated += delegate { Newer(false); };
         Ticked("Startup", on => { Setup.StartsWithWindows = on; Say(on ? "KEYMIGO se zapne samo se startem Windows, schované u hodin." : "KEYMIGO se už samo zapínat nebude."); });
         On("Backup", BackupMenu); Ticked("Nap", on => { s.Nap = on; Changed(); });
+        Ticked("Direct", on => { s.Direct = on; Listen(); if (!on) File.Delete(Path.Combine(Path.GetDirectoryName(file), "discord.klic")); Links(); Changed(); Say(!on ? "Tlačítko Discordu už blikat nebude." : discord != null ? AskDiscord : "Vlož Client ID svojí aplikace v Discordu. Jak ho získat, ukáže Návod."); if (on && discord == null) F<TextBox>("DiscordApp").Focus(); });
+        var typed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+        F<TextBox>("DiscordApp").TextChanged += delegate { Visible("DirectHint", F<TextBox>("DiscordApp").Text == ""); typed.Stop(); if (!filling) typed.Start(); };
+        typed.Tick += delegate
+        {
+            typed.Stop(); string id = F<TextBox>("DiscordApp").Text.Trim(); if (id == s.DiscordApp) return;
+            if (id != "" && !Discord.Valid(id)) { Say("Tohle není Client ID. Má 17 až 20 číslic a nic jiného.", true); return; }
+            s.DiscordApp = id; Listen(); Links(); Changed(); if (discord != null) Say(AskDiscord);
+        };
+        On("DirectHelp", () => Run("https://github.com/Nortacz/KEYMIGO/blob/main/README.cs.md#propojen%C3%AD-s-discordem"));
         F<Slider>("Bright").ValueChanged += (o, e) => { if (drawing) return; s.Bright = (int)e.NewValue; Changed(); }; Draggable(F<Slider>("Bright"));
         On("Browse", Browse); On("Try", () => Press(sel, true));
         On("Clear", Clear);
@@ -544,8 +599,8 @@ public class Deck
         bool target = k.Type == "snd" || k.Type == "dir" || k.Type == "web" || k.Type == "run" && !k.Target.StartsWith(@"shell:AppsFolder\") && !k.Target.Contains("://") || k.Type == "keys" && !k.Target.StartsWith("Media");
         string label = k.Type == "snd" ? "Který zvuk" : k.Type == "dir" ? "Která složka" : k.Type == "web" ? "Adresa webu" : k.Type == "keys" ? "Které klávesy (klikni a zmáčkni je)" : "Který program";
         F<TextBlock>("TargetLabel").Text = label; AutomationProperties.SetName(F<TextBox>("Target"), label);
-        F<TextBox>("Target").IsReadOnly = k.Type == "keys"; F<TextBox>("Target").Text = k.Target; F<TextBox>("KeyName").Text = k.Name; F<TextBox>("ProfileName").Text = s.Current.Name;
-        Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k)); F<FrameworkElement>("Colors").Visibility = i < 6 && s.Current.Effect == 0 ? Visibility.Visible : Visibility.Hidden; // the knob has no light, an effect no colours of keys
+        F<TextBox>("Target").IsReadOnly = k.Type == "keys"; F<TextBox>("Target").Text = k.Target; F<TextBox>("KeyName").Text = k.Name; F<TextBox>("ProfileName").Text = s.Current.Name; F<TextBox>("DiscordApp").Text = s.DiscordApp;
+        Visible("TargetWrap", target); Visible("Browse", k.Type == "snd" || k.Type == "dir" || k.Type == "run"); Visible("ToWrap", k.Type == "prof"); Visible("NameWrap", k.Type != "none"); Visible("Empty", k.Type == "none"); Visible("PressedWrap", Lightable(k)); Visible("Blink", !Tracked(k)); Visible("DirectWrap", i < 6 && !target && Discord.Is(k)); F<FrameworkElement>("Colors").Visibility = i < 6 && s.Current.Effect == 0 ? Visibility.Visible : Visibility.Hidden; // the knob has no light, an effect no colours of keys
         F<TextBlock>("PressedLabel").Text = k.Type == "mic" ? "Barva vypnutého mikrofonu" : k.Type == "mute" ? "Barva ztlumeného zvuku" : k.Type == "rec" ? "Barva při nahrávání" : k.Type == "snd" ? "Barva, když zvuk hraje" : k.Type == "cam" ? "Barva ve vysílání" : k.Type == "pre" ? "Barva v předstřihu" : "Barva po zmáčknutí"; F<StackPanel>("PressedColors").Children[0].Visibility = k.Mutes() != null ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetColumn(F<StackPanel>("NameWrap"), target || k.Type == "prof" ? 2 : 0);
         filling = false; Draw();
@@ -591,7 +646,7 @@ public class Deck
     bool? Muted(Btn k) { var c = Heard(k.Mutes()); return c == null ? (bool?)null : c.Muted; }
     string Label(Btn k)
     {
-        string n = NameOf(k); bool? muted = k.Mutes() == null ? false : Muted(k); if (muted != true) return n + (muted == null ? " (Sonar neběží)" : "");
+        string n = NameOf(k) + (unread && Discord.Is(k) ? " (nová zpráva)" : ""); bool? muted = k.Mutes() == null ? false : Muted(k); if (muted != true) return n + (muted == null ? " (Sonar neběží)" : "");
         return k.Type == "mic" ? n + " vypnutý" : n.StartsWith("Ztlumit:") ? "Ztlumeno:" + n.Substring(8) : n + " (ztlumeno)";
     }
     FrameworkElement Sign(Btn k, double size) { return k.Type == "run" ? Picture(k.Target, NameOf(k), size) : Icon(IconOf(k, k.Mutes() != null && Muted(k) == true), size); }
@@ -610,8 +665,8 @@ public class Deck
     {
         drawing = true;
         var p = s.Current; var state = sonar.State;
-        asleep = Asleep(); pad.Show(p.Effect > 0 && !asleep ? new[] { p.Effect, (s.Bright + 24) / 25, p.Speed } : p.Lights(IsOn).Select(led => asleep ? 0 : Palette.Dim(led, s.Bright)).ToArray());
-        F<Slider>("Bright").Value = s.Bright; F<TextBlock>("BrightLabel").Text = "Jas světel: " + s.Bright + " %"; F<CheckBox>("Nap").IsChecked = s.Nap; F<CheckBox>("KnobReversed").IsChecked = s.KnobReversed;
+        asleep = Asleep(); Lights();
+        F<Slider>("Bright").Value = s.Bright; F<TextBlock>("BrightLabel").Text = "Jas světel: " + s.Bright + " %"; F<CheckBox>("Nap").IsChecked = s.Nap; F<CheckBox>("Direct").IsChecked = s.Direct; Visible("DirectApp", s.Direct); F<CheckBox>("KnobReversed").IsChecked = s.KnobReversed;
 
         var tabs = F<WrapPanel>("Tabs"); bool focus = tabs.IsKeyboardFocusWithin; tabs.Children.Clear();
         foreach (var x in s.Profiles) { var y = x; var t = ProfilePill(x, "tabs", x == p, () => Go(y.Id)); tabs.Children.Add(t); if (focus && x == p) t.Focus(); }
@@ -619,7 +674,7 @@ public class Deck
 
         for (int i = 0; i < 9; i++)
         {
-            var k = p.Keys[i]; string color = i < 6 ? Palette.Hex(p.Effect > 0 ? Palette.All[i] : p.Shade(k, IsOn(k))) : "#6B7486", name = Label(k);
+            var k = p.Keys[i]; string color = i < 6 ? Palette.Hex(p.Effect > 0 ? Palette.All[i] : Tint(k)) : "#6B7486", name = Label(k);
             keys[i].BorderBrush = Paint(color); keys[i].Background = Paint(color, 0.22); keys[i].Tag = i == sel ? Brushes.White : Brushes.Transparent; keys[i].Opacity = k.Type == "none" ? 0.6 : 1;
             crosses[i].Visibility = k.Type == "none" ? Visibility.Collapsed : Visibility.Visible; AutomationProperties.SetName(crosses[i], "Vymazat " + Place(i).ToLower() + ": " + name);
             keys[i].Content = i < 6 ? Face(i) : Line(Sign(k, 18), name, Place(i), null); AutomationProperties.SetName(keys[i], Place(i) + ": " + name);
@@ -647,9 +702,10 @@ public class Deck
     }
 
     // Windows knows when a key or the mouse was last used, the pad included
-    bool Asleep()
+    bool Asleep() { return s.Nap && Away(); }
+    static bool Away()
     {
-        var i = new LastInput { Size = 8 }; return s.Nap && GetLastInputInfo(ref i) && unchecked((uint)Environment.TickCount - i.Time) > NapAfter.TotalMilliseconds;
+        var i = new LastInput { Size = 8 }; return GetLastInputInfo(ref i) && unchecked((uint)Environment.TickCount - i.Time) > NapAfter.TotalMilliseconds;
     }
     struct LastInput { public uint Size, Time; }
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInput i);
@@ -657,7 +713,7 @@ public class Deck
     void Newer(bool clicked)
     {
         string file = Setup.Source; Version here = Setup.VersionOf(file), there = github != null && (here == null || github > here) ? github : here; bool newer = there != null && there > Setup.Mine; var b = F<Button>("Version"); bool offered = ("" + b.Content).StartsWith("Aktualizovat");
-        b.Content = newer ? "Aktualizovat na " + there.ToString(3) : "Verze " + Setup.Mine.ToString(3); b.BorderBrush = Paint(newer ? Palette.Hex(0) : "#303745");
+        b.Content = newer ? "Aktualizovat na " + Setup.Show(there) : "Verze " + Setup.Show(Setup.Mine); b.BorderBrush = Paint(newer ? Palette.Hex(0) : "#303745");
         drawing = true; F<CheckBox>("Startup").IsChecked = Setup.StartsWithWindows; drawing = false; // Windows can switch it too
         if (!clicked || fetching) return;
         if (!newer) { Say("Dívám se na GitHub, jestli není nová verze."); Look(true); }
@@ -665,11 +721,11 @@ public class Deck
         else if (there == here) Upgrade(file);
         else
         {
-            fetching = true; Say("Stahuju KEYMIGO " + there.ToString(3) + " z GitHubu.");
+            fetching = true; Say("Stahuju KEYMIGO " + Setup.Show(there) + " z GitHubu.");
             Aside(() => file = Setup.Fetch(there), bad => { fetching = false; if (bad == null) Upgrade(file); else Say("Stažení se nepovedlo: " + bad, true); });
         }
     }
-    static string Offer(Version v) { return "Je tu nová verze " + v.ToString(3) + ". Klikni na Aktualizovat, tlačítka ti zůstanou."; }
+    static string Offer(Version v) { return "Je tu nová verze " + Setup.Show(v) + ". Klikni na Aktualizovat, tlačítka ti zůstanou."; }
     void Upgrade(string file) { try { SaveNow(); Process.Start(file, "--update"); Say("Aktualizuju, KEYMIGO se za chvilku samo zapne."); } catch (Exception e) { Say("Aktualizace se nespustila: " + e.Message, true); } }
 
     // what is newest on GitHub; without a click it stays quiet, also when the computer is offline
@@ -679,7 +735,7 @@ public class Deck
         if (fetching) return;
         Aside(() => github = Setup.OnGitHub() ?? github, bad => {
             Newer(false); if (!clicked) return;
-            if (github != null && github > Setup.Mine) Say(Offer(github)); else if (bad != null) Say("GitHub teď neodpovídá. Zkontroluj internet a zkus to znovu.", true); else Say("Máš nejnovější verzi " + Setup.Mine.ToString(3) + ".");
+            if (github != null && github > Setup.Mine) Say(Offer(github)); else if (bad != null) Say("GitHub teď neodpovídá. Zkontroluj internet a zkus to znovu.", true); else Say("Máš nejnovější verzi " + Setup.Show(Setup.Mine) + ".");
         });
     }
     // slow work outside the window, then the rest back in it; null = it went well
@@ -694,6 +750,7 @@ public class Deck
         };
         line("KEYMIGO", pad.Status, pad.Connected); all.Add(new LineBreak()); line("Sonar", sonar.Status, sonar.State != null);
         if (obs.Status != Obs.Off && s.Profiles.Any(p => p.Keys.Any(k => k.Type == "rec" || k.Type == "scene" || Camera(k)))) { all.Add(new LineBreak()); line("OBS", obs.Status, obs.State != null); }
+        if (discord != null) { all.Add(new LineBreak()); line("Discord", discord.Status, discord.Status == Discord.Ready); } else if (s.Direct) { all.Add(new LineBreak()); line("Discord", "chybí Client ID", false); }
     }
 
     void Library()
@@ -803,7 +860,7 @@ public class Deck
     public void Quit()
     {
         if (quitting) return; quitting = true;
-        sounds.Stop(); pad.Stop(); sonar.Stop(); obs.Stop(); SaveNow();
+        sounds.Stop(); pad.Stop(); sonar.Stop(); obs.Stop(); if (discord != null) discord.Stop(); SaveNow();
         tray.Dispose(); app.Shutdown();
     }
 
@@ -831,7 +888,7 @@ public static class Program
             var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Keymigo.quit"); // an installer asks for this
             ThreadPool.RegisterWaitForSingleObject(quit, delegate { app.Dispatcher.BeginInvoke(new Action(deck.Quit)); }, null, -1, true);
             if (!args.Contains("--tray")) deck.Open();
-            if (args.Contains("--updated")) deck.Say("Hotovo, máš KEYMIGO " + Setup.Mine.ToString(3) + ".");
+            if (args.Contains("--updated")) deck.Say("Hotovo, máš KEYMIGO " + Setup.Show(Setup.Mine) + ".");
             return app.Run();
         }
         catch (Exception e) { MessageBox.Show("KEYMIGO se zastavilo: " + e.Message + "\n\n" + e.StackTrace, "KEYMIGO", MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
